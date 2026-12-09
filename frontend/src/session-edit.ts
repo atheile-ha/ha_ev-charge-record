@@ -16,7 +16,8 @@ export type EditFieldName =
   | "address"
   | "note"
   | "provider"
-  | "plug_end";
+  | "plug_end"
+  | "location_conflict";
 
 // Raw, as-typed input values, keyed by field. A field the user never
 // touched is absent, so it contributes nothing to the update payload.
@@ -33,6 +34,7 @@ const CORRECTION_FIELDS: EditFieldName[] = [
   "note",
   "provider",
   "plug_end",
+  "location_conflict",
 ];
 
 // Which edit fields can fill a given open_fields entry. energy_kwh has no
@@ -60,11 +62,12 @@ export function fieldsForOpenSession(session: Session): EditFieldName[] {
 
 // Every field a general correction may touch, minus the ones that do not
 // apply to this session (charge_type outside a heuristic determination,
-// plug_end once it is already set).
+// plug_end once it is already set, location_conflict without the mark).
 export function fieldsForCorrection(session: Session): EditFieldName[] {
   return CORRECTION_FIELDS.filter((field) => {
     if (field === "charge_type") return session.charge_type_source === "heuristic";
     if (field === "plug_end") return session.plug_end === null;
+    if (field === "location_conflict") return session.location_conflict;
     return true;
   });
 }
@@ -157,6 +160,19 @@ function renderField(
           @input=${(event: Event) => onChange(field, (event.target as HTMLInputElement).value)}
         />`,
       );
+    case "location_conflict":
+      if (!session.location_conflict) {
+        return nothing;
+      }
+      return html`<label class="edit-row edit-check">
+        <input
+          type="checkbox"
+          .checked=${value === "clear"}
+          @change=${(event: Event) =>
+            onChange(field, (event.target as HTMLInputElement).checked ? "clear" : "")}
+        />
+        <span>${t("edit_clear_location_conflict")}</span>
+      </label>`;
     default:
       return nothing;
   }
@@ -207,6 +223,7 @@ export function buildUpdatePayload(values: EditValues): SessionUpdate {
   if (values.note) payload.note = values.note;
   if (values.provider) payload.provider = values.provider;
   if (values.plug_end) payload.plug_end = new Date(values.plug_end).toISOString();
+  if (values.location_conflict === "clear") payload.location_conflict = false;
   return payload;
 }
 
@@ -235,6 +252,11 @@ export const editStyles = css`
     flex-direction: column;
     gap: 4px;
     font-size: 0.9em;
+  }
+
+  .edit-row.edit-check {
+    flex-direction: row;
+    align-items: center;
   }
 
   .edit-row input,

@@ -63,6 +63,9 @@ update_session:
     plug_end:
       selector:
         datetime:
+    location_conflict:
+      selector:
+        boolean:
 delete_session:
   fields:
     id:

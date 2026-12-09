@@ -105,6 +105,7 @@ from .const import (
     LIVE_BLOCK_EXTERNAL,
     LIVE_BLOCK_WALLBOX,
     LIVE_PUSH_INTERVAL_S,
+    LOCATION_CONFLICT_DELAY_S,
     LOCATION_EXTERNAL,
     LOCATION_HOME,
     LOCATION_HOME_NO_WALLBOX,
@@ -1668,6 +1669,7 @@ class SessionManager:
             "final",
             "stale",
             "counter_check",
+            "location_conflict",
         ):
             self._cancel_timer(name)
         if self._card_reader is not None:
@@ -2341,16 +2343,44 @@ class SessionManager:
         self._persist()
         self._touch_live()
 
-    def _evaluate_location_conflict(self) -> None:
-        """Mark a session whose assigned vehicle reports being away while the wallbox charges."""
+    def _away_vehicle_of_session(self) -> bool:
+        """Return whether the vehicle assigned to the session reports being away."""
         session = self._session
         if session is None or session.vehicle_id is None:
-            return
+            return False
         context = self._vehicles.get(session.vehicle_id)
-        if context is not None and self._vehicle_location(context) == TRACKER_STATE_NOT_HOME:
-            if not session.location_conflict:
-                self._journal(JOURNAL_LOCATION_CONFLICT)
-            session.location_conflict = True
+        return context is not None and self._vehicle_location(context) == TRACKER_STATE_NOT_HOME
+
+    def _evaluate_location_conflict(self) -> None:
+        """Start or stop the wait before marking a vehicle that reports being away.
+
+        The tracker often lags behind the wallbox, so the mark is set only when
+        the vehicle is still away after the waiting time.
+        """
+        session = self._session
+        if session is None or session.location_conflict:
+            self._cancel_timer("location_conflict")
+            return
+        if not self._away_vehicle_of_session():
+            self._cancel_timer("location_conflict")
+        elif "location_conflict" not in self._timers:
+            self._set_timer(
+                "location_conflict",
+                LOCATION_CONFLICT_DELAY_S,
+                callback(lambda _now: self._on_location_conflict_timer()),
+            )
+
+    @callback
+    def _on_location_conflict_timer(self) -> None:
+        """Mark the session when its vehicle is still away after the waiting time."""
+        self._timers.pop("location_conflict", None)
+        session = self._session
+        if session is None or session.location_conflict or not self._away_vehicle_of_session():
+            return
+        session.location_conflict = True
+        self._journal(JOURNAL_LOCATION_CONFLICT)
+        self._persist()
+        self._publish()
 
     # ------------------------------------------------------- vehicle sessions
 
@@ -4167,13 +4197,18 @@ async def async_update_session(
 
     values may hold any of UPDATE_SESSION_FIELDS from const.py; the caller's
     schema rejects anything else before this runs. charge_type is only
-    accepted for a session whose charge_type_source is heuristic (5.5), and
-    plug_end only while it is still unset.
+    accepted for a session whose charge_type_source is heuristic (5.5),
+    plug_end only while it is still unset, and location_conflict only as
+    false for a session that carries the mark.
     """
     year, session = await async_find_stored_session(hass, session_id)
 
     changes: dict[str, Any] = {}
     for name, value in values.items():
+        if name == "location_conflict" and (value is not False or not session.location_conflict):
+            raise SessionValidationError(
+                "location_conflict can only be removed from a session that carries it"
+            )
         if name == "charge_type" and session.charge_type_source != CHARGE_TYPE_SOURCE_HEURISTIC:
             raise SessionValidationError(
                 "charge_type can only be corrected for a heuristically determined session"

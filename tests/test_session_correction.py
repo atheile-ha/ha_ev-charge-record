@@ -319,6 +319,29 @@ async def test_update_session_accepts_charge_type_for_a_heuristic_session(
     assert updated.charge_type == "dc"
 
 
+async def test_update_session_removes_a_location_conflict(hass: HomeAssistant) -> None:
+    """The mark can be removed by hand; the change is recorded as a modified field."""
+    await _store_year(hass, 2026, [_session(location_conflict=True)])
+
+    updated = await session_manager.async_update_session(
+        hass, SESSION_ID, {"location_conflict": False}
+    )
+
+    assert updated.location_conflict is False
+    assert "location_conflict" in updated.modified_fields
+    assert (await SessionYearStore(hass, 2026).async_load())[0].location_conflict is False
+
+
+async def test_update_session_never_sets_a_location_conflict(hass: HomeAssistant) -> None:
+    """Only false is accepted, and only for a session that carries the mark."""
+    await _store_year(hass, 2026, [_session(location_conflict=False)])
+
+    with pytest.raises(session_manager.SessionValidationError):
+        await session_manager.async_update_session(hass, SESSION_ID, {"location_conflict": False})
+    with pytest.raises(session_manager.SessionValidationError):
+        await session_manager.async_update_session(hass, SESSION_ID, {"location_conflict": True})
+
+
 async def test_update_session_rejects_plug_end_once_it_is_already_set(hass: HomeAssistant) -> None:
     await _store_year(hass, 2026, [_session(plug_end="2026-06-01T12:00:00+02:00")])
 

@@ -337,6 +337,7 @@ def _send_operation_error(
         vol.Optional("note"): str,
         vol.Optional("provider"): str,
         vol.Optional("plug_end"): _ws_offset_datetime,
+        vol.Optional("location_conflict"): vol.In([False]),
     }
 )
 @websocket_api.require_admin

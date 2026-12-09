@@ -69,6 +69,7 @@ _UPDATE_SESSION_SCHEMA = vol.Schema(
         vol.Optional("note"): cv.string,
         vol.Optional("provider"): cv.string,
         vol.Optional("plug_end"): _cv_offset_datetime,
+        vol.Optional("location_conflict"): vol.All(cv.boolean, vol.In([False])),
     }
 )
 _DELETE_SESSION_SCHEMA = vol.Schema({vol.Required(ATTR_SESSION_ID): cv.string})

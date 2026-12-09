@@ -55,6 +55,8 @@ export interface SessionUpdate {
   note?: string;
   provider?: string;
   plug_end?: string;
+  // Only false is accepted; it removes the location conflict mark.
+  location_conflict?: false;
 }
 
 // A nacherfassung or correction of an already stored session (10, 13, 15).

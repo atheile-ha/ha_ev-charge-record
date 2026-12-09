@@ -80,6 +80,7 @@ import type {
 } from "./types";
 
 const REFRESH_INTERVAL_MS = 10 * 60 * 1000;
+const NOTICE_DURATION_MS = 4000;
 
 // Pseudo id under which the create-session form tracks its own busy and
 // error state, alongside the per-session ids used by the other actions.
@@ -133,6 +134,8 @@ export class EvChargingPanelView extends LitElement {
   @state() private _editError: Record<string, string> = {};
   @state() private _creating = false;
   @state() private _createValues: Record<string, string> = {};
+  @state() private _notice: string | null = null;
+  private _noticeTimer?: number;
 
   @state() private _mergeSelection: string[] = [];
   @state() private _mergeOdometer: Record<string, string> = {};
@@ -159,6 +162,7 @@ export class EvChargingPanelView extends LitElement {
 
   public override disconnectedCallback(): void {
     window.clearInterval(this._timer);
+    window.clearTimeout(this._noticeTimer);
     this._connectionUnsub?.();
     this._connectionUnsub = undefined;
     super.disconnectedCallback();
@@ -354,6 +358,9 @@ export class EvChargingPanelView extends LitElement {
             ? this._renderDetail(t, state)
             : this._renderCorrection(t, state)}
         <p class="hint muted">${t("multi_day_hint")} ${t("estimate_hint")}</p>
+        ${this._notice
+          ? html`<div class="notice" role="status" aria-live="polite">${this._notice}</div>`
+          : nothing}
       </div>
     `;
   }
@@ -648,6 +655,10 @@ export class EvChargingPanelView extends LitElement {
       await action();
       this._editValues = EvChargingPanelView._omit(this._editValues, id);
       this._editError = EvChargingPanelView._omit(this._editError, id);
+      if (this._editingId === id) {
+        this._editingId = null;
+      }
+      this._showNotice(this._t?.("edit_saved") ?? "");
       await reload();
     } catch (error) {
       console.error("ev_charging: session correction failed", error);
@@ -655,6 +666,15 @@ export class EvChargingPanelView extends LitElement {
     } finally {
       this._busyId = null;
     }
+  }
+
+  // Shows a short confirmation that disappears on its own.
+  private _showNotice(text: string): void {
+    window.clearTimeout(this._noticeTimer);
+    this._notice = text;
+    this._noticeTimer = window.setTimeout(() => {
+      this._notice = null;
+    }, NOTICE_DURATION_MS);
   }
 
   private async _saveUpdate(session: Session, reload: () => Promise<void>): Promise<void> {
@@ -1355,6 +1375,19 @@ export class EvChargingPanelView extends LitElement {
       .num {
         text-align: right;
         font-variant-numeric: tabular-nums;
+      }
+
+      .notice {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        padding: 10px 18px;
+        border-radius: 4px;
+        background: var(--primary-text-color);
+        color: var(--card-background-color, #fff);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
       }
 
       .tabs {

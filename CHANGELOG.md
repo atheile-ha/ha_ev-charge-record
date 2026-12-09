@@ -2,6 +2,18 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [0.6.6] - 2026-12-09
+
+### Added
+
+- The location conflict mark can be removed in the correction view, also with `ev_charging.update_session` and `location_conflict: false`
+- The correction view shows a confirmation after saving a change
+
+### Changed
+
+- The correction dialog closes after a successful save
+- The location conflict mark is set only when the assigned vehicle still reports being away 90 seconds after the wallbox reported charging it
+
 ## [0.6.5] - 2026-11-13
 
 ### Fixed

@@ -44,6 +44,15 @@ describe("fieldsForCorrection", () => {
     expect(fieldsForCorrection(open)).toContain("plug_end");
   });
 
+  it("offers the removal of a location conflict only while the session carries it", () => {
+    expect(fieldsForCorrection(session({ location_conflict: true }))).toContain(
+      "location_conflict",
+    );
+    expect(fieldsForCorrection(session({ location_conflict: false }))).not.toContain(
+      "location_conflict",
+    );
+  });
+
   it("always offers the plain correctable fields", () => {
     const fields = fieldsForCorrection(session());
     expect(fields).toEqual(
@@ -96,6 +105,13 @@ describe("buildUpdatePayload", () => {
 
   it("leaves out a field the user cleared back to blank", () => {
     expect(buildUpdatePayload({ soc_start: "" })).toEqual({});
+  });
+
+  it("sends location_conflict only as false, and only when it was ticked", () => {
+    expect(buildUpdatePayload({ location_conflict: "clear" })).toEqual({
+      location_conflict: false,
+    });
+    expect(buildUpdatePayload({ location_conflict: "" })).toEqual({});
   });
 
   it("returns an empty payload for empty values", () => {

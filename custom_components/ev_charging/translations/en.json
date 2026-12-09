@@ -677,6 +677,8 @@
         "edit_new_session": "Add session",
         "edit_create": "Create",
         "edit_error": "The change could not be saved.",
+        "edit_saved": "The change was saved.",
+        "edit_clear_location_conflict": "Remove location conflict",
         "merge_select": "Select for merging",
         "merge_selected": "{count} selected",
         "merge_action": "Merge",
@@ -745,6 +747,10 @@
         "plug_end": {
           "name": "Unplugged",
           "description": "Only accepted while the session has no end time yet."
+        },
+        "location_conflict": {
+          "name": "Location conflict",
+          "description": "Only false is accepted; it removes the location conflict mark."
         }
       }
     },

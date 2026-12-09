@@ -123,6 +123,10 @@ SAME_VEHICLE_POWER_TOLERANCE_MIN_KW = 1.5
 # this many seconds, dated back to the report, unless the wallbox claimed it.
 HOME_VEHICLE_START_DELAY_S = 90
 
+# A vehicle that reports being away while the wallbox charges it is marked as a
+# location conflict only once it has done so for this many seconds.
+LOCATION_CONFLICT_DELAY_S = 90
+
 # Geocoding (7.7). At most one request per this many seconds, serialized
 # through one queue shared by every lookup.
 GEOCODING_MIN_INTERVAL_S = 1.0
@@ -485,6 +489,7 @@ MERGE_VIOLATIONS = (
 # Fields update_session may change (10, 13, 15). vehicle_id runs exclusively
 # through correct_vehicle (7.8); location, plug_start, wallbox_id and every
 # measured or derived energy field (I2) are never accepted here.
+# location_conflict only accepts false, which removes the mark.
 UPDATE_SESSION_FIELDS = (
     "soc_start",
     "soc_end",
@@ -496,6 +501,7 @@ UPDATE_SESSION_FIELDS = (
     "note",
     "provider",
     "plug_end",
+    "location_conflict",
 )
 
 # Live subscription block kinds (11.1, E37). The wallbox block is always

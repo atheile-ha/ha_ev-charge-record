@@ -13,6 +13,7 @@ from custom_components.ev_charging import journal, problems
 from custom_components.ev_charging.const import (
     DOMAIN,
     HOME_VEHICLE_START_DELAY_S,
+    LOCATION_CONFLICT_DELAY_S,
     LOCATION_EXTERNAL,
     LOCATION_HOME_NO_WALLBOX,
     SESSION_STATE_AWAITING_FINAL,
@@ -1827,6 +1828,7 @@ async def test_a_card_and_a_different_vehicle_report_flag_the_session(
 
     await _start_charging(hass, freezer)
     await _advance(hass, freezer, 20)
+    await _advance(hass, freezer, LOCATION_CONFLICT_DELAY_S)
     await _unplug(hass, freezer)
 
     session = (await _stored(hass))[0]
@@ -1834,6 +1836,44 @@ async def test_a_card_and_a_different_vehicle_report_flag_the_session(
     assert session.identification_conflict is True
     assert session.status == "flagged"
     assert session.location_conflict is True
+
+
+async def test_a_tracker_that_catches_up_within_the_waiting_time_leaves_no_location_conflict(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """The tracker still reads away at the start and turns home shortly after: no mark."""
+    await _setup(hass, vehicles=(_glb(), _eqb()))
+    await _set(hass, GLB_TRACKER, "not_home")
+    await _set(hass, EQB_TRACKER, "home")
+    await _set(hass, CARD, "11223344")
+
+    await _start_charging(hass, freezer)
+    await _advance(hass, freezer, 20)
+    await _set(hass, GLB_TRACKER, "home")
+    await _advance(hass, freezer, LOCATION_CONFLICT_DELAY_S)
+    await _unplug(hass, freezer)
+
+    session = (await _stored(hass))[0]
+    assert session.vehicle_id == "v001"
+    assert session.location_conflict is False
+
+
+async def test_a_vehicle_that_stays_away_past_the_waiting_time_is_marked_once_it_is_known(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """The mark is not set at the start, only when the waiting time has run out."""
+    _, manager = await _setup(hass, vehicles=(_glb(), _eqb()))
+    await _set(hass, GLB_TRACKER, "not_home")
+    await _set(hass, EQB_TRACKER, "home")
+    await _set(hass, CARD, "11223344")
+
+    await _start_charging(hass, freezer)
+    await _advance(hass, freezer, 20)
+    assert hass.states.get("sensor.carport_active_vehicle").state == "GLB"
+    assert manager.live_payload()["location_conflict"] is False
+
+    await _advance(hass, freezer, LOCATION_CONFLICT_DELAY_S)
+    assert manager.live_payload()["location_conflict"] is True
 
 
 async def test_an_unassigned_session_is_resolved_once_one_vehicle_reports_charging(
@@ -2534,10 +2574,12 @@ async def _run_late_card(
     *,
     vehicles: tuple[dict[str, Any], ...],
     trackers: dict[str, str] | None = None,
+    linger_s: float = 0,
 ) -> tuple[Any, MockConfigEntry]:
     """Plug in, let the cascade decide with nothing read, read the card, unplug, return the record.
 
     The register holds nothing for the first two reads, at 10 and 15 seconds, and the card at 20.
+    The session lingers for linger_s seconds before the unplug.
     """
     install(monkeypatch, FakeDevice([_card(NOTHING_READ), _card(NOTHING_READ), _card(card)]))
     entry, _ = await _setup(hass, wallbox=_register_wallbox(), vehicles=vehicles)
@@ -2549,6 +2591,8 @@ async def _run_late_card(
     assert _read_state(_manager(entry)) == _reading(1, 3)
     await _advance(hass, freezer, 5)
     await _set(hass, TOTAL, "100.05", "kWh")
+    if linger_s:
+        await _advance(hass, freezer, linger_s)
     await _unplug(hass, freezer)
     return (await _stored(hass))[0], entry
 
@@ -2919,6 +2963,7 @@ async def test_a_late_card_of_another_vehicle_wins_and_flags_the_session(
         EQB_REPORTED,
         vehicles=(_glb(), _eqb()),
         trackers={GLB_TRACKER: "home", EQB_TRACKER: "not_home"},
+        linger_s=LOCATION_CONFLICT_DELAY_S,
     )
 
     assert session.vehicle_id == "v002"

@@ -677,6 +677,8 @@
         "edit_new_session": "Ladevorgang nachtragen",
         "edit_create": "Anlegen",
         "edit_error": "Die Änderung konnte nicht gespeichert werden.",
+        "edit_saved": "Die Änderung wurde gespeichert.",
+        "edit_clear_location_conflict": "Standortwiderspruch aufheben",
         "merge_select": "Zum Zusammenführen auswählen",
         "merge_selected": "{count} ausgewählt",
         "merge_action": "Zusammenführen",
@@ -745,6 +747,10 @@
         "plug_end": {
           "name": "Abgesteckt",
           "description": "Wird nur angenommen, solange der Ladevorgang noch kein Ende trägt."
+        },
+        "location_conflict": {
+          "name": "Standortwiderspruch",
+          "description": "Nur false wird angenommen; es hebt den Vermerk Standortwiderspruch auf."
         }
       }
     },
