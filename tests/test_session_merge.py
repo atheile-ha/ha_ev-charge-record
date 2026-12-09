@@ -8,7 +8,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from custom_components.ev_charging import session_manager, websocket
+from custom_components.ev_charging import corrections, websocket
 from custom_components.ev_charging.const import (
     ATTR_CONFIRM,
     ATTR_ODOMETER_KM,
@@ -89,7 +89,7 @@ async def _stored_ids(hass: HomeAssistant, year: int = 2026) -> list[str]:
 async def test_merge_replaces_the_sources_in_one_step(hass: HomeAssistant) -> None:
     await _store(hass, 2026, [FIRST, SECOND, OTHER])
 
-    merged = await session_manager.async_merge_sessions(hass, ["s2", "s1"], {})
+    merged = await corrections.async_merge_sessions(hass, ["s2", "s1"], {})
 
     assert merged.id == "s1"
     assert await _stored_ids(hass) == ["s1", "s3"]
@@ -105,7 +105,7 @@ async def test_merge_replaces_the_sources_in_one_step(hass: HomeAssistant) -> No
 async def test_dry_run_writes_nothing(hass: HomeAssistant) -> None:
     await _store(hass, 2026, [FIRST, SECOND])
 
-    preview = await session_manager.async_merge_sessions(hass, ["s1", "s2"], {}, dry_run=True)
+    preview = await corrections.async_merge_sessions(hass, ["s1", "s2"], {}, dry_run=True)
 
     assert preview.energy_kwh == 10.0
     assert await _stored_ids(hass) == ["s1", "s2"]
@@ -116,8 +116,8 @@ async def test_a_rejected_merge_leaves_the_store_unchanged(hass: HomeAssistant) 
         hass, 2026, [FIRST, _session("s2", SECOND.plug_start, SECOND.plug_end, card_uid=None)]
     )
 
-    with pytest.raises(session_manager.SessionMergeError) as raised:
-        await session_manager.async_merge_sessions(hass, ["s1", "s2"], {})
+    with pytest.raises(corrections.SessionMergeError) as raised:
+        await corrections.async_merge_sessions(hass, ["s1", "s2"], {})
 
     assert raised.value.check.violations == ("card_differs",)
     assert await _stored_ids(hass) == ["s1", "s2"]
@@ -129,8 +129,8 @@ async def test_a_merge_across_the_turn_of_the_year_is_rejected(hass: HomeAssista
     await _store(hass, 2025, [old])
     await _store(hass, 2026, [new])
 
-    with pytest.raises(session_manager.SessionMergeError) as raised:
-        await session_manager.async_merge_sessions(hass, ["old", "new"], {})
+    with pytest.raises(corrections.SessionMergeError) as raised:
+        await corrections.async_merge_sessions(hass, ["old", "new"], {})
 
     assert raised.value.check.violations == ("year_differs",)
     assert await _stored_ids(hass, 2025) == ["old"]
@@ -140,8 +140,8 @@ async def test_a_merge_across_the_turn_of_the_year_is_rejected(hass: HomeAssista
 async def test_an_unknown_session_is_reported(hass: HomeAssistant) -> None:
     await _store(hass, 2026, [FIRST])
 
-    with pytest.raises(session_manager.SessionNotFoundError):
-        await session_manager.async_merge_sessions(hass, ["s1", "missing"], {})
+    with pytest.raises(corrections.SessionNotFoundError):
+        await corrections.async_merge_sessions(hass, ["s1", "missing"], {})
 
 
 async def test_a_failing_write_leaves_the_sources(hass: HomeAssistant) -> None:
@@ -155,7 +155,7 @@ async def test_a_failing_write_leaves_the_sources(hass: HomeAssistant) -> None:
         ),
         pytest.raises(OSError),
     ):
-        await session_manager.async_merge_sessions(hass, ["s1", "s2"], {})
+        await corrections.async_merge_sessions(hass, ["s1", "s2"], {})
 
     assert await _stored_ids(hass) == ["s1", "s2"]
 
@@ -180,7 +180,7 @@ async def test_a_source_changed_meanwhile_is_merged_from_its_current_state(
         await original(self, update)
 
     with patch.object(SessionYearStore, "async_update", _update_then_merge):
-        merged = await session_manager.async_merge_sessions(hass, ["s1", "s2"], {})
+        merged = await corrections.async_merge_sessions(hass, ["s1", "s2"], {})
 
     assert merged.cost == 2.5
 

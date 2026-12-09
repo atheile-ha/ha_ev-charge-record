@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
@@ -60,10 +60,10 @@ def normalize_card_uid(uid: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class EntityRole:
-    """A resolved entity role (5.1, 5.2, 4.2).
+    """A resolved entity role.
 
     The registry entry id is the stable reference used to resolve the role at
-    runtime (E15). entity_id is kept only as a display fallback and for
+    runtime. entity_id is kept only as a display fallback and for
     entities without a registry entry. unit is the unit_of_measurement seen
     at assignment time, for roles that carry a numeric value.
     """
@@ -145,10 +145,10 @@ class Wallbox:
     # The identification role is read from the device's register, taken from
     # the chosen mapping, instead of from an entity.
     identification_from_register: bool = False
-    # id of the chosen mapping file (4.7). Mandatory before a wallbox can be
+    # id of the chosen mapping file. Mandatory before a wallbox can be
     # saved, since plug_state can only be classified once a device is chosen.
     mapping_id: str | None = None
-    # Entity roles (5.1). charge_power, plug_state and mapping_id are
+    # Entity roles. charge_power, plug_state and mapping_id are
     # mandatory before a wallbox can be saved; at least one of energy_total
     # and energy_session is mandatory. Enforced by the config flow, not by
     # this dataclass.
@@ -227,22 +227,22 @@ class Vehicle:
     capacity_kwh: float | None = None
     cost_mode: str = COST_MODE_DYNAMIC
     cards: tuple[Card, ...] = field(default_factory=tuple)
-    # Identification via the vehicle's own integration (4.4, 7.8). Only
+    # Identification via the vehicle's own integration. Only
     # selectable when charge_state and location are assigned.
     identify_by_vehicle_api: bool = False
-    # id of the chosen mapping file (4.7). Optional: a vehicle without
+    # id of the chosen mapping file. Optional: a vehicle without
     # charge_state or charge_type needs no device, for example a guest
     # vehicle or one tracked only via soc/odometer/location. Mandatory as
     # soon as charge_state or charge_type is assigned, enforced by the
     # config flow.
     mapping_id: str | None = None
-    # Entity roles (5.2), all optional.
+    # Entity roles, all optional.
     soc: EntityRole | None = None
     soc_target: EntityRole | None = None
     odometer: EntityRole | None = None
     charge_state: EntityRole | None = None
     charge_type: EntityRole | None = None
-    # Vehicle-side connection state (5.2), classified via the chosen mapping
+    # Vehicle-side connection state, classified via the chosen mapping
     # like the wallbox's own plug_state. Some vehicle integrations'
     # charge_state never reports a disconnected value of its own; plug_state
     # fills that gap from a separate entity, e.g. a connectivity binary_sensor.
@@ -337,7 +337,7 @@ class NotifyTarget:
 
 @dataclass(frozen=True, slots=True)
 class HubSettings:
-    """Global settings held on the hub config entry (4.2)."""
+    """Global settings held on the hub config entry."""
 
     update_interval_s: int = DEFAULT_UPDATE_INTERVAL_S
     solar_valuation: str = SOLAR_VALUATION_FEED_IN_TARIFF
@@ -454,7 +454,7 @@ class HubSettings:
 
 @dataclass(frozen=True, slots=True)
 class Phase:
-    """A single charging phase within a session (6.3).
+    """A single charging phase within a session.
 
     An external session without a wallbox counter carries only the time
     range; the energy, cost and power fields stay null.
@@ -502,13 +502,13 @@ class Phase:
 
 @dataclass(frozen=True, slots=True)
 class Session:
-    """A single charging session (6.2).
+    """A single charging session.
 
     vehicle_id stays null for as long as a session is not assigned to a
-    vehicle (7.8). energy_measured_kwh, energy_measured_session_kwh,
+    vehicle. energy_measured_kwh, energy_measured_session_kwh,
     energy_vehicle_kwh, energy_raw_kwh and energy_billed_kwh are each
     written by at most one source and never overwritten; energy_kwh is
-    always derived from them (8.4). cost carries only the dynamically
+    always derived from them. cost carries only the dynamically
     determined amount; there is no fixed-price field.
     """
 
@@ -711,6 +711,16 @@ def derive_energy_kwh(
         if value is not None:
             return value
     return None
+
+
+def with_unique_id(session: Session, taken: Collection[str]) -> Session:
+    """Return session with an id none of taken has, adding a counter suffix if needed."""
+    unique = session
+    counter = 2
+    while unique.id in taken:
+        unique = replace(session, id=f"{session.id}_{counter}")
+        counter += 1
+    return unique
 
 
 def _sum_optional(first: float | None, second: float | None) -> float | None:

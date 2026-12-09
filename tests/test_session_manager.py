@@ -20,12 +20,22 @@ from custom_components.ev_charging.const import (
     SESSION_STATE_CHARGING,
     SESSION_STATE_ERROR,
     SESSION_STATUS_FLAGGED,
+    STORAGE_MINOR_VERSION_RUNTIME,
+    STORAGE_VERSION_RUNTIME,
+    STORE_KEY_RUNTIME,
     SUBENTRY_TYPE_VEHICLE,
     SUBENTRY_TYPE_WALLBOX,
     TITLE,
     store_key_sessions,
 )
-from custom_components.ev_charging.models import Card, EntityRole, HubSettings, Vehicle, Wallbox
+from custom_components.ev_charging.models import (
+    Card,
+    EntityRole,
+    HubSettings,
+    Session,
+    Vehicle,
+    Wallbox,
+)
 from custom_components.ev_charging.session_manager import (
     LateIdentification,
     SessionManager,
@@ -3470,7 +3480,7 @@ async def test_the_debug_log_says_why_a_session_is_not_stored(
     assert "The session ends: 0 phases, it holds nothing and is not stored" in text
 
 
-# ----------------------------------------------------- external sessions (7.4, 7.5, 4.7)
+# ----------------------------------------------------- external sessions
 
 CHARGING_DC = "14"  # Mercedes: DC charging active
 CHARGING_AC = "13"  # Mercedes: AC charging active
@@ -3482,7 +3492,7 @@ UNMAPPED = "99"  # not present in the mbapi2020 mapping at all
 
 
 def _glb_ext(**overrides: Any) -> dict[str, Any]:
-    """A GLB whose charge_type role is fed by the same entity as charge_state (4.7)."""
+    """A GLB whose charge_type role is fed by the same entity as charge_state."""
     return _glb(charge_type=_role(GLB_CHARGE), **overrides)
 
 
@@ -3502,7 +3512,7 @@ def _external_block(manager: SessionManager, vehicle_id: str) -> dict[str, Any] 
 async def test_external_session_begins_only_from_charging(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """connected_idle alone, without a prior charging report, starts no session (I17)."""
+    """connected_idle alone, without a prior charging report, starts no session."""
     _entry, manager = await _setup(hass, vehicles=(_glb_ext(),))
 
     await _set(hass, GLB_CHARGE, CONNECTED_IDLE)
@@ -3519,7 +3529,7 @@ async def test_external_session_begins_only_from_charging(
 async def test_external_session_location_is_home_no_wallbox_in_the_home_zone(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """A vehicle charging while its tracker reports the home zone is home_no_wallbox (7.4)."""
+    """A vehicle charging while its tracker reports the home zone is home_no_wallbox."""
     _entry, manager = await _setup(hass, vehicles=(_glb_ext(),))
 
     await _set(hass, GLB_TRACKER, "home")
@@ -3535,7 +3545,7 @@ async def test_external_session_location_is_home_no_wallbox_in_the_home_zone(
 async def test_external_session_location_is_external_outside_the_home_zone(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, tracker_state: str
 ) -> None:
-    """Anything but the home zone, including an unusable tracker, is external (7.4)."""
+    """Anything but the home zone, including an unusable tracker, is external."""
     _entry, manager = await _setup(hass, vehicles=(_glb_ext(),))
 
     await _set(hass, GLB_TRACKER, tracker_state)
@@ -3550,7 +3560,7 @@ async def test_external_session_location_is_external_outside_the_home_zone(
 async def test_the_wallbox_already_charging_this_vehicle_suppresses_its_external_session(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """A vehicle the wallbox already claims never gets a second, external block (7.4)."""
+    """A vehicle the wallbox already claims never gets a second, external block."""
     _entry, manager = await _setup(hass, vehicles=(_glb_ext(),))
     await _set(hass, GLB_TRACKER, "home")
     await _start_charging(hass, freezer)
@@ -3567,7 +3577,7 @@ async def test_the_wallbox_already_charging_this_vehicle_suppresses_its_external
 async def test_an_unmapped_value_during_an_external_session_stays_open_and_flags_an_issue(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """A raw value outside the mapping never ends an external session (I15)."""
+    """A raw value outside the mapping never ends an external session."""
     entry, manager = await _setup(hass, vehicles=(_glb_ext(),))
     vehicle_subentry_id = next(
         s.subentry_id for s in entry.subentries.values() if s.subentry_type == SUBENTRY_TYPE_VEHICLE
@@ -3597,7 +3607,7 @@ async def test_charge_type_of_an_external_session_locks_on_the_first_report_and_
     freezer: FrozenDateTimeFactory,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """The first ac/dc report wins for good; a later, differing one only warns (E32, I21)."""
+    """The first ac/dc report wins for good; a later, differing one only warns."""
     _entry, manager = await _setup(hass, vehicles=(_glb_ext(),))
     caplog.set_level(logging.WARNING, logger="custom_components.ev_charging")
 
@@ -3631,7 +3641,7 @@ async def test_charge_type_of_an_external_session_locks_on_the_first_report_and_
 async def test_an_external_session_ends_only_on_disconnected_and_is_stored(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """The finished external session is written with the fields 7.4/8.5 call for."""
+    """The finished external session is written with all its fields."""
     _entry, manager = await _setup(hass, vehicles=(_glb_ext(),))
     await _set(hass, GLB_TRACKER, "not_home")
     await _set(hass, GLB_SOC, "40", "%")
@@ -3709,7 +3719,7 @@ async def test_an_external_session_estimates_energy_from_soc_without_a_reported_
 async def test_two_vehicles_can_charge_externally_at_once_in_start_order(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Several running external sessions coexist, ordered by when they began (11.1)."""
+    """Several running external sessions coexist, ordered by when they began."""
     _entry, manager = await _setup(hass, vehicles=(_glb_ext(), _eqb(charge_type=_role(EQB_CHARGE))))
 
     await _set(hass, EQB_CHARGE, CHARGING_AC)
@@ -3725,7 +3735,7 @@ async def test_two_vehicles_can_charge_externally_at_once_in_start_order(
 async def test_an_external_sessions_source_going_unavailable_times_out_after_the_session_timeout(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """A charge_state that stays unusable for the full timeout closes the session, flagged (7.5)."""
+    """A charge_state that stays unusable for the full timeout closes the session, flagged."""
     _entry, manager = await _setup(hass, vehicles=(_glb_ext(),))
     await _set(hass, GLB_CHARGE, CHARGING_AC)
     await _advance(hass, freezer, 1)
@@ -4296,3 +4306,74 @@ async def test_a_vehicle_session_that_already_ended_is_not_dropped_by_the_wallbo
     manager._discard_vehicle_session("v001")
 
     assert manager._vehicle_sessions["v001"] is session
+
+
+async def test_pending_addresses_are_looked_up_again_at_startup(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A stored external session still waiting for its address gets it after a restart."""
+    aioclient_mock.get(
+        "https://nominatim.openstreetmap.org/reverse", json={"display_name": "Marienplatz, München"}
+    )
+    pending = Session(
+        id="2026-06-01T10:00:00_v001",
+        location="external",
+        plug_start="2026-06-01T10:00:00+02:00",
+        identification_source="vehicle_api",
+        latitude=48.1,
+        longitude=11.6,
+        address_retry_pending=True,
+    )
+    await SessionYearStore(hass, 2026).async_save([pending])
+    await _touch_year_file(hass, 2026)
+
+    await _setup(
+        hass,
+        vehicles=(_glb_ext(),),
+        hub=_hub(geocoding_enabled=True, geocoding_contact="test@example.invalid"),
+    )
+    await hass.async_block_till_done()
+
+    (stored,) = await _stored(hass)
+    assert stored.address == "Marienplatz, München"
+    assert stored.address_retry_pending is False
+
+
+async def test_the_grid_pair_of_import_and_export_gives_the_grid_share(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Without a grid balance sensor, import minus export is the grid power."""
+    grid_import = "sensor.house_grid_import"
+    grid_export = "sensor.house_grid_export"
+    hass.states.async_set(grid_import, "0", {"unit_of_measurement": "W"})
+    hass.states.async_set(grid_export, "0", {"unit_of_measurement": "W"})
+    _, manager = await _setup(
+        hass,
+        hub=_hub(
+            grid_power=None,
+            grid_import=_role(grid_import, "W"),
+            grid_export=_role(grid_export, "W"),
+        ),
+    )
+    await _start_charging(hass, freezer, power_kw=6.0)
+    await _set(hass, grid_import, "3000", "W")
+    await _advance(hass, freezer, 70)
+    await _set(hass, TOTAL, "100.1", "kWh")
+
+    assert manager.live_payload()["grid_share_pct"] == pytest.approx(50, abs=1)
+
+
+async def test_a_stored_session_of_the_wrong_shape_is_dropped(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A runtime state that cannot be read loses the session, not the setup."""
+    hass_storage[STORE_KEY_RUNTIME] = {
+        "version": STORAGE_VERSION_RUNTIME,
+        "minor_version": STORAGE_MINOR_VERSION_RUNTIME,
+        "key": STORE_KEY_RUNTIME,
+        "data": {"session": ["not", "a", "session"], "vehicle_sessions": {"v001": "broken"}},
+    }
+
+    _, manager = await _setup(hass, vehicles=(_glb(),))
+
+    assert manager.live_payload()["state"] == "idle"

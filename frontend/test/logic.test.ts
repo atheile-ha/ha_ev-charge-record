@@ -3,10 +3,12 @@ import {
   EMPTY_FILTERS,
   NO_CARD,
   UNASSIGNED,
+  allowedViews,
   applyFilters,
   cardOptions,
   currentYearMonth,
   defaultState,
+  effectiveView,
   hasActiveFilter,
   mapUrl,
   monthOfSession,
@@ -375,5 +377,21 @@ describe("phasesNotice", () => {
       power_max_kw: 6,
     };
     expect(phasesNotice(session({ phases_recorded: true, phases: [phase] }))).toBeNull();
+  });
+});
+
+describe("allowedViews and effectiveView", () => {
+  it("offers the correction view to administrators only", () => {
+    expect(allowedViews(true)).toEqual(["overview", "detail", "correction"]);
+    expect(allowedViews(false)).toEqual(["overview", "detail"]);
+  });
+
+  it("keeps an allowed view", () => {
+    expect(effectiveView("correction", true)).toBe("correction");
+    expect(effectiveView("detail", false)).toBe("detail");
+  });
+
+  it("shows the overview instead of the correction view to other users", () => {
+    expect(effectiveView("correction", false)).toBe("overview");
   });
 });

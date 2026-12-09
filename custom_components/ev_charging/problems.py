@@ -92,7 +92,7 @@ def mapping_source_below_min_version_issue_id(subentry_id: str) -> str:
 def async_create_role_removed_issue(
     hass: HomeAssistant, *, subentry_id: str, role_name: str, subentry_title: str
 ) -> None:
-    """Create the repair issue for a role whose entity was removed (4.8)."""
+    """Create the repair issue for a role whose entity was removed."""
     if _create_issue(
         hass,
         role_removed_issue_id(subentry_id, role_name),
@@ -149,9 +149,9 @@ def check_unknown_mapping_value(
     role_name: str,
     raw_value: str,
 ) -> None:
-    """Create or clear the repair issue for a raw value missing from its mapping (4.7).
+    """Create or clear the repair issue for a raw value missing from its mapping.
 
-    Offers no way to assign the value by hand (E33): the mapping comes from
+    Offers no way to assign the value by hand: the mapping comes from
     the integration, not from the user.
     """
     issue_id = unknown_mapping_value_issue_id(subentry_id, role_name)
@@ -180,7 +180,7 @@ def check_mapping_source_below_min_version(
     integration_name: str,
     min_version: str,
 ) -> None:
-    """Create or clear the repair issue for a mapping source below min_version (4.7, O20)."""
+    """Create or clear the repair issue for a mapping source below min_version."""
     issue_id = mapping_source_below_min_version_issue_id(subentry_id)
     if below_min_version:
         _create_issue(

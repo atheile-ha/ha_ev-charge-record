@@ -2,6 +2,10 @@
 
 DOMAIN = "ev_charging"
 
+# Version of the hub config entry written by the config flow.
+CONFIG_ENTRY_VERSION = 7
+CONFIG_ENTRY_MINOR_VERSION = 1
+
 # Brand name, used as the config entry title. Brand names are not translated.
 TITLE = "EV Charging"
 
@@ -66,7 +70,7 @@ DEFAULT_DIRECT_READ_UNIT_ID = 255
 MIN_DIRECT_READ_UNIT_ID = 0
 MAX_DIRECT_READ_UNIT_ID = 255
 
-# Global hub settings (4.2). Only the fields without an entity selector are
+# Global hub settings. Only the fields without an entity selector are
 # handled here; the remaining fields are added once entity roles exist.
 DEFAULT_UPDATE_INTERVAL_S = 30
 MIN_UPDATE_INTERVAL_S = 15
@@ -127,7 +131,7 @@ HOME_VEHICLE_START_DELAY_S = 90
 # location conflict only once it has done so for this many seconds.
 LOCATION_CONFLICT_DELAY_S = 90
 
-# Geocoding (7.7). At most one request per this many seconds, serialized
+# Geocoding. At most one request per this many seconds, serialized
 # through one queue shared by every lookup.
 GEOCODING_MIN_INTERVAL_S = 1.0
 GEOCODING_TIMEOUT_S = 10
@@ -178,18 +182,18 @@ COUNTER_SESSION = "session"
 TRACKER_STATE_HOME = "home"
 TRACKER_STATE_NOT_HOME = "not_home"
 
-# Wallbox plug state classes (5.1, 4.7). Whether the wallbox is plugged in
+# Wallbox plug state classes. Whether the wallbox is plugged in
 # and locked with the vehicle, as opposed to any other connector state.
 PLUG_STATE_CONNECTED = "connected"
 PLUG_STATE_NOT_CONNECTED = "not_connected"
 PLUG_STATE_CLASSES = (PLUG_STATE_CONNECTED, PLUG_STATE_NOT_CONNECTED)
 
-# error role classes, shared by the wallbox and vehicle error mapping (E29).
+# error role classes, shared by the wallbox and vehicle error mapping.
 ERROR_CLASS_OK = "ok"
 ERROR_CLASS_ERROR = "error"
 ERROR_CLASSES = (ERROR_CLASS_OK, ERROR_CLASS_ERROR)
 
-# Vehicle charge state classes (4.7). Never evaluated two-valued.
+# Vehicle charge state classes. Never evaluated two-valued.
 CHARGE_STATE_CHARGING = "charging"
 CHARGE_STATE_CONNECTED_IDLE = "connected_idle"
 CHARGE_STATE_DISCONNECTED = "disconnected"
@@ -200,7 +204,7 @@ CHARGE_STATE_CLASSES = (
     CHARGE_STATE_DISCONNECTED,
     CHARGE_STATE_ERROR,
 )
-# An unmapped charge state value falls back to this class (I15).
+# An unmapped charge state value falls back to this class.
 CHARGE_STATE_DEFAULT = CHARGE_STATE_CONNECTED_IDLE
 
 CHARGE_TYPE_UNKNOWN = "unknown"
@@ -215,7 +219,7 @@ CHARGE_TYPE_SOURCES = (
     CHARGE_TYPE_SOURCE_HEURISTIC,
 )
 
-# Session identification sources (6.2, 7.8).
+# Session identification sources.
 IDENTIFICATION_SOURCE_RFID = "rfid"
 IDENTIFICATION_SOURCE_EMAID = "emaid"
 IDENTIFICATION_SOURCE_VEHICLE_API = "vehicle_api"
@@ -229,19 +233,19 @@ IDENTIFICATION_SOURCES = (
     IDENTIFICATION_SOURCE_UNRESOLVED,
 )
 
-# Session location (6.2, 7.4).
+# Session location.
 LOCATION_HOME = "home"
 LOCATION_HOME_NO_WALLBOX = "home_no_wallbox"
 LOCATION_EXTERNAL = "external"
 LOCATIONS = (LOCATION_HOME, LOCATION_HOME_NO_WALLBOX, LOCATION_EXTERNAL)
 
-# Session status (6.2).
+# Session status.
 SESSION_STATUS_COMPLETE = "complete"
 SESSION_STATUS_FOLLOWUP_OPEN = "followup_open"
 SESSION_STATUS_FLAGGED = "flagged"
 SESSION_STATUSES = (SESSION_STATUS_COMPLETE, SESSION_STATUS_FOLLOWUP_OPEN, SESSION_STATUS_FLAGGED)
 
-# Session store schema (6.1). Present from the first version so a future
+# Session store schema. Present from the first version so a future
 # schema change has an async_migrate_func to extend rather than add.
 STORAGE_VERSION_SESSIONS = 1
 STORAGE_MINOR_VERSION_SESSIONS = 1
@@ -357,12 +361,12 @@ NOTIFY_OCCASION_STALE = "stale"
 NOTIFY_OCCASION_ERROR = "error"
 NOTIFY_OCCASION_FOLLOWUP = "followup"
 
-# A raw value with no meaning for a given role (E31, 4.7). Leaves the last
+# A raw value with no meaning for a given role. Leaves the last
 # valid class of that role unchanged; distinct from a value missing from the
 # mapping entirely, which is unresolved and repair-worthy.
 MAPPING_CLASS_NEUTRAL = "neutral"
 
-# Only this mapping file format is understood (4.7).
+# Only this mapping file format is understood.
 MAPPING_FORMAT_VERSION = 1
 
 # What a mapping file's register entry may say. Anything else is rejected when
@@ -409,11 +413,11 @@ PLUG_REPORT_UNAVAILABLE = "unavailable"
 CHARGE_END_MISSING_NO_POWER = "no_power"
 
 # Selectable in the vehicle device-choice step in place of a mapping id, for a
-# vehicle with no connected online integration (5.2). Never stored: resolves
+# vehicle with no connected online integration. Never stored: resolves
 # to mapping_id = None.
 NO_VEHICLE_INTEGRATION = "none"
 
-# Wallbox entity roles (5.1).
+# Wallbox entity roles.
 ROLE_CHARGE_POWER = "charge_power"
 ROLE_ENERGY_TOTAL = "energy_total"
 ROLE_ENERGY_SESSION = "energy_session"
@@ -421,7 +425,7 @@ ROLE_PLUG_STATE = "plug_state"
 ROLE_IDENTIFICATION = "identification"
 ROLE_ERROR = "error"
 
-# Vehicle entity roles (5.2).
+# Vehicle entity roles.
 ROLE_SOC = "soc"
 ROLE_SOC_TARGET = "soc_target"
 ROLE_ODOMETER = "odometer"
@@ -431,14 +435,14 @@ ROLE_LOCATION = "location"
 ROLE_CHARGE_END = "charge_end"
 ROLE_RANGE = "range"
 
-# Hub entity roles (4.2).
+# Hub entity roles.
 ROLE_GRID_POWER = "grid_power"
 ROLE_GRID_IMPORT = "grid_import"
 ROLE_GRID_EXPORT = "grid_export"
 ROLE_PRICE_GRID = "price_grid"
 ROLE_PRICE_FEED_IN = "price_feed_in"
 
-# Recognized units, normalized to the given canonical unit (5.3). No other
+# Recognized units, normalized to the given canonical unit. No other
 # unit is accepted; an unrecognized unit is treated as unresolvable rather
 # than guessed at.
 POWER_UNIT_FACTORS_TO_KW = {"kW": 1.0, "W": 0.001, "MW": 1000.0}
@@ -486,9 +490,9 @@ MERGE_VIOLATIONS = (
     MERGE_VIOLATION_YEAR,
 )
 
-# Fields update_session may change (10, 13, 15). vehicle_id runs exclusively
-# through correct_vehicle (7.8); location, plug_start, wallbox_id and every
-# measured or derived energy field (I2) are never accepted here.
+# Fields update_session may change. vehicle_id runs exclusively
+# through correct_vehicle; location, plug_start, wallbox_id and every
+# measured or derived energy field are never accepted here.
 # location_conflict only accepts false, which removes the mark.
 UPDATE_SESSION_FIELDS = (
     "soc_start",
@@ -504,7 +508,7 @@ UPDATE_SESSION_FIELDS = (
     "location_conflict",
 )
 
-# Live subscription block kinds (11.1, E37). The wallbox block is always
+# Live subscription block kinds. The wallbox block is always
 # first, the vehicle-driven blocks of running external sessions follow.
 LIVE_BLOCK_WALLBOX = "wallbox"
 LIVE_BLOCK_EXTERNAL = "external"
@@ -524,7 +528,7 @@ MAX_LIST_LIMIT = 500
 # WebSocket command for the live card.
 WS_LIVE_SUBSCRIBE = "ev_charging/live/subscribe"
 
-# Repair issue translation keys (12.3).
+# Repair issue translation keys.
 ISSUE_ROLE_ENTITY_REMOVED = "role_entity_removed"
 ISSUE_ROLE_UNIT_CHANGED = "role_unit_changed"
 ISSUE_UNKNOWN_MAPPING_VALUE = "unknown_mapping_value"

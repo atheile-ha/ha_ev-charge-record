@@ -38,7 +38,7 @@ export async function listVehicles(hass: HomeAssistant): Promise<Vehicle[]> {
   return result.vehicles;
 }
 
-// Sessions that still wait for values, across all years (10, 15).
+// Sessions that still wait for values, across all years.
 export async function listOpenSessions(hass: HomeAssistant): Promise<Session[]> {
   const result = await hass.callWS<{ sessions: Session[] }>({ type: "ev_charging/sessions/open" });
   return result.sessions;
@@ -59,7 +59,7 @@ export interface SessionUpdate {
   location_conflict?: false;
 }
 
-// A nacherfassung or correction of an already stored session (10, 13, 15).
+// A nacherfassung or correction of an already stored session.
 export async function updateSession(
   hass: HomeAssistant,
   sessionId: string,
@@ -77,7 +77,7 @@ export async function deleteSession(hass: HomeAssistant, sessionId: string): Pro
   await hass.callWS({ type: "ev_charging/sessions/delete", session_id: sessionId });
 }
 
-// Accepts a session's remaining missing values as final (10).
+// Accepts a session's remaining missing values as final.
 export async function closeFollowup(hass: HomeAssistant, sessionId: string): Promise<Session> {
   const result = await hass.callWS<{ session: Session }>({
     type: "ev_charging/sessions/close_followup",
@@ -87,7 +87,7 @@ export async function closeFollowup(hass: HomeAssistant, sessionId: string): Pro
 }
 
 // Reassigns a stored session to a different vehicle, or resolves an
-// unresolved one, over the same path (7.8).
+// unresolved one, over the same path.
 export async function correctVehicle(
   hass: HomeAssistant,
   sessionId: string,
@@ -117,7 +117,7 @@ export interface SessionCreate {
   provider?: string;
 }
 
-// A full manual re-entry of a past charging session (13).
+// A full manual re-entry of a past charging session.
 export async function createSession(
   hass: HomeAssistant,
   fields: SessionCreate,

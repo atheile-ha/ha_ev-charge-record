@@ -22,6 +22,7 @@ from . import efficiency, journal, mappings, problems, resolver, services, store
 from .const import (
     CONF_VEHICLE_SEQUENCE,
     CONF_WALLBOX_SEQUENCE,
+    CONFIG_ENTRY_VERSION,
     DOMAIN,
     FRONTEND_BUNDLE_FILENAME,
     FRONTEND_STATIC_URL_PATH,
@@ -139,7 +140,7 @@ def _watch_roles(
 async def _async_check_mapping_min_version(
     hass: HomeAssistant, *, subentry_id: str, subentry_title: str, mapping_id: str | None
 ) -> None:
-    """Check a subentry's chosen mapping source against its min_version (4.7, O20)."""
+    """Check a subentry's chosen mapping source against its min_version."""
     if mapping_id is None:
         return
     all_mappings = await mappings.async_get_mappings(hass)
@@ -226,7 +227,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EvChargingConfigEntry) -
             1 for sub in entry.subentries.values() if sub.subentry_type == SUBENTRY_TYPE_VEHICLE
         ),
     )
-    unsub_listeners: list[callable] = []
+    unsub_listeners: list[Callable[[], None]] = []
     settings = HubSettings.from_dict(entry.data)
     _watch_roles(
         hass,
@@ -321,17 +322,37 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await store.async_remove_entry_stores(hass)
 
 
+def _rewrite_subentries(hass: HomeAssistant, entry: ConfigEntry, *, vehicles: bool) -> None:
+    """Write the wallbox subentries, and with vehicles the vehicle subentries, anew."""
+    for subentry in entry.subentries.values():
+        if subentry.subentry_type == SUBENTRY_TYPE_WALLBOX:
+            data = Wallbox.from_dict(subentry.data).to_dict()
+        elif vehicles and subentry.subentry_type == SUBENTRY_TYPE_VEHICLE:
+            data = Vehicle.from_dict(subentry.data).to_dict()
+        else:
+            continue
+        hass.config_entries.async_update_subentry(entry, subentry, data=data)
+
+
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Migrate the hub entry and its subentries to the current schema."""
+    """Migrate the hub entry and its subentries to the current schema.
+
+    An entry written by a newer version of the integration is not touched and
+    does not load.
+    """
+    if entry.version > CONFIG_ENTRY_VERSION:
+        _LOGGER.error(
+            "The ev_charging config entry has version %s.%s, newer than this version of the "
+            "integration supports (%s); it is not loaded",
+            entry.version,
+            entry.minor_version,
+            CONFIG_ENTRY_VERSION,
+        )
+        return False
+
     if entry.version == 1:
         from_version = f"{entry.version}.{entry.minor_version}"
-        for subentry in entry.subentries.values():
-            if subentry.subentry_type == SUBENTRY_TYPE_WALLBOX:
-                wallbox = Wallbox.from_dict(subentry.data)
-                hass.config_entries.async_update_subentry(entry, subentry, data=wallbox.to_dict())
-            elif subentry.subentry_type == SUBENTRY_TYPE_VEHICLE:
-                vehicle = Vehicle.from_dict(subentry.data)
-                hass.config_entries.async_update_subentry(entry, subentry, data=vehicle.to_dict())
+        _rewrite_subentries(hass, entry, vehicles=True)
 
         data = {
             CONF_WALLBOX_SEQUENCE: entry.data.get(CONF_WALLBOX_SEQUENCE, 0),
@@ -347,13 +368,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if entry.version == 2:
         from_version = f"{entry.version}.{entry.minor_version}"
-        for subentry in entry.subentries.values():
-            if subentry.subentry_type == SUBENTRY_TYPE_WALLBOX:
-                wallbox = Wallbox.from_dict(subentry.data)
-                hass.config_entries.async_update_subentry(entry, subentry, data=wallbox.to_dict())
-            elif subentry.subentry_type == SUBENTRY_TYPE_VEHICLE:
-                vehicle = Vehicle.from_dict(subentry.data)
-                hass.config_entries.async_update_subentry(entry, subentry, data=vehicle.to_dict())
+        _rewrite_subentries(hass, entry, vehicles=True)
 
         data = {**entry.data, **HubSettings.from_dict(entry.data).to_dict()}
         hass.config_entries.async_update_entry(entry, data=data, version=3, minor_version=1)
@@ -365,13 +380,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if entry.version == 3:
         from_version = f"{entry.version}.{entry.minor_version}"
-        for subentry in entry.subentries.values():
-            if subentry.subentry_type == SUBENTRY_TYPE_WALLBOX:
-                wallbox = Wallbox.from_dict(subentry.data)
-                hass.config_entries.async_update_subentry(entry, subentry, data=wallbox.to_dict())
-            elif subentry.subentry_type == SUBENTRY_TYPE_VEHICLE:
-                vehicle = Vehicle.from_dict(subentry.data)
-                hass.config_entries.async_update_subentry(entry, subentry, data=vehicle.to_dict())
+        _rewrite_subentries(hass, entry, vehicles=True)
 
         hass.config_entries.async_update_entry(entry, version=4, minor_version=1)
         _LOGGER.info(
@@ -383,10 +392,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if entry.version == 4:
         from_version = f"{entry.version}.{entry.minor_version}"
-        for subentry in entry.subentries.values():
-            if subentry.subentry_type == SUBENTRY_TYPE_WALLBOX:
-                wallbox = Wallbox.from_dict(subentry.data)
-                hass.config_entries.async_update_subentry(entry, subentry, data=wallbox.to_dict())
+        _rewrite_subentries(hass, entry, vehicles=False)
 
         hass.config_entries.async_update_entry(entry, version=5, minor_version=1)
         _LOGGER.info(

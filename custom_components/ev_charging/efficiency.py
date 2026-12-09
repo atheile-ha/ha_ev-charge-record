@@ -129,6 +129,9 @@ class Efficiency:
         self._listeners: list[Callable[[], None]] = []
         self._lock = asyncio.Lock()
         self._tasks: set[asyncio.Task[None]] = set()
+        # A scheduled recomputation that has not started reading yet; a further
+        # request in that time is covered by it.
+        self._pending = False
 
     def factor(self, vehicle_id: str, charge_type: str) -> float:
         """Return the factor of a vehicle and charge type, the default one without data."""
@@ -157,6 +160,7 @@ class Efficiency:
     async def async_recompute(self) -> None:
         """Compute the factors from every stored session and cache them."""
         async with self._lock:
+            self._pending = False
             sessions: list[Session] = []
             for year in await async_list_session_years(self._hass):
                 sessions.extend(await SessionYearStore(self._hass, year).async_load())
@@ -173,7 +177,14 @@ class Efficiency:
 
     @callback
     def schedule_recompute(self) -> None:
-        """Recompute in a task of its own; the caller does not wait for it."""
+        """Recompute in a task of its own; the caller does not wait for it.
+
+        Requests made before a scheduled recomputation starts reading the
+        sessions are served by that one recomputation.
+        """
+        if self._pending:
+            return
+        self._pending = True
         task = self._hass.async_create_task(self._async_recompute_logged(), eager_start=False)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
@@ -187,6 +198,10 @@ class Efficiency:
                 "The efficiency factors could not be recomputed; the previous ones stay",
                 exc_info=True,
             )
+        finally:
+            # Never leave a request marked as covered once this task has ended,
+            # also if it ended before it started reading.
+            self._pending = False
 
     async def async_stop(self) -> None:
         """Wait for a recomputation still running."""

@@ -2,6 +2,28 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [0.6.7] - 2026-12-09
+
+### Changed
+
+- The correction view of the panel is shown to administrators only; other users see the overview and the detail list
+- Errors of the services are shown in the language of the user
+- The geocoding address in the global settings must be an http or https address
+- Stored sessions are read from disk once and then kept in memory
+- Several requests to recompute the efficiency in a row are served by one recomputation
+
+### Fixed
+
+- `create_session` and the correction view returned the id of an existing session when a session with the same start and vehicle already existed
+- An entry written by a newer version of the integration is no longer loaded after a downgrade
+- A geocoding request answered with an error no longer keeps its connection open
+- A running session stored in an unreadable form no longer stops the setup of the integration
+
+### Security
+
+- The diagnostics download no longer contains the geocoding contact
+- Frontend build tooling updated to Vite 6.4.6
+
 ## [0.6.6] - 2026-12-09
 
 ### Added

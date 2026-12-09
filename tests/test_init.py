@@ -418,7 +418,7 @@ async def test_migrate_entry_v4_adds_the_direct_read_settings_once(
 
 
 async def test_mapping_source_below_min_version_creates_repair_issue(hass: HomeAssistant) -> None:
-    """A chosen device whose source integration fell below min_version is flagged (4.7, O20)."""
+    """A chosen device whose source integration fell below min_version is flagged."""
     mock_integration(hass, MockModule("openems", partial_manifest={"version": "1.0.0"}))
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -481,3 +481,16 @@ async def test_mapping_source_at_min_version_creates_no_repair_issue(hass: HomeA
 
     issue_id = problems.mapping_source_below_min_version_issue_id(subentry.subentry_id)
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_an_entry_of_a_newer_version_is_not_loaded(hass: HomeAssistant) -> None:
+    """An entry written by a newer version of the integration is left untouched."""
+    entry = MockConfigEntry(domain=DOMAIN, title=TITLE, data={}, version=99, minor_version=1)
+    entry.add_to_hass(hass)
+
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.MIGRATION_ERROR
+    assert entry.version == 99
+    assert entry.data == {}

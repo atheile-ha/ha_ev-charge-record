@@ -1,4 +1,4 @@
-"""Session store: one Store per year, locked writes, schema migration (6.1)."""
+"""Session store: one Store per year, locked writes, schema migration."""
 
 from __future__ import annotations
 
@@ -70,52 +70,84 @@ class _MigratingStore(Store[dict[str, Any]]):
         return old_data
 
 
+class _YearSlot:
+    """The shared store, lock and parsed sessions of one year."""
+
+    def __init__(self, store: _MigratingStore) -> None:
+        """Start without parsed sessions."""
+        self.store = store
+        self.lock = Lock()
+        # The parsed sessions as last read or written, None until then.
+        self.sessions: list[Session] | None = None
+        # Raised by every write, so a read that started before it does not
+        # put an older state into the cache.
+        self.generation = 0
+
+
 class SessionYearStore:
     """Access to one year's sessions. async_update is the only write path.
 
-    Every call site for the same year shares one lock and one underlying
-    Store, obtained through `SessionYearStore(hass, year)`; the lock created
-    by one caller would otherwise not be seen by another.
+    Every call site for the same year shares one lock, one underlying Store
+    and the parsed sessions, obtained through `SessionYearStore(hass, year)`;
+    the lock created by one caller would otherwise not be seen by another.
+    The sessions are read from disk once and afterwards kept in memory.
     """
 
     def __init__(self, hass: HomeAssistant, year: int) -> None:
         """Return the shared store for a given year, creating it on first use."""
         year_stores = hass.data.setdefault(DOMAIN, {}).setdefault(_DATA_YEAR_STORES, {})
         if year not in year_stores:
-            year_stores[year] = (
+            year_stores[year] = _YearSlot(
                 _MigratingStore(
                     hass,
                     STORAGE_VERSION_SESSIONS,
                     store_key_sessions(year),
                     minor_version=STORAGE_MINOR_VERSION_SESSIONS,
-                ),
-                Lock(),
+                )
             )
-        self._store, self._lock = year_stores[year]
+        self._slot: _YearSlot = year_stores[year]
+        self._store = self._slot.store
+        self._lock = self._slot.lock
+
+    async def _async_read(self) -> list[Session]:
+        """Return the sessions of this year, from memory once they were read."""
+        slot = self._slot
+        if slot.sessions is not None:
+            return list(slot.sessions)
+        generation = slot.generation
+        data = await self._store.async_load()
+        sessions = (
+            [] if data is None else [Session.from_dict(item) for item in data.get("sessions", [])]
+        )
+        if slot.generation == generation:
+            slot.sessions = sessions
+        return list(sessions)
 
     async def async_load(self) -> list[Session]:
         """Return the sessions of this year, empty if none were ever saved."""
-        data = await self._store.async_load()
-        if data is None:
-            return []
-        return [Session.from_dict(item) for item in data.get("sessions", [])]
+        return await self._async_read()
 
     async def async_update(self, update: Callable[[list[Session]], list[Session]]) -> None:
         """Replace the session list of this year by update(current list), under the lock.
 
         Reading, changing and writing happen in one step, so two writers
         cannot overwrite each other's change. update runs synchronously and
-        must not wait for anything external.
+        must not wait for anything external. If writing fails, the sessions
+        are read from disk again on the next access.
         """
+        slot = self._slot
         async with self._lock:
-            data = await self._store.async_load()
-            current = (
-                []
-                if data is None
-                else [Session.from_dict(item) for item in data.get("sessions", [])]
-            )
-            updated = update(current)
-            await self._store.async_save({"sessions": [session.to_dict() for session in updated]})
+            current = await self._async_read()
+            updated = list(update(current))
+            slot.generation += 1
+            try:
+                await self._store.async_save(
+                    {"sessions": [session.to_dict() for session in updated]}
+                )
+            except BaseException:
+                slot.sessions = None
+                raise
+            slot.sessions = updated
 
     async def async_save(self, sessions: list[Session]) -> None:
         """Replace the full session list of this year."""

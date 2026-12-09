@@ -16,6 +16,7 @@ from custom_components.ev_charging.store import (
     async_list_session_years,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 
 
 @pytest.fixture
@@ -93,7 +94,7 @@ async def test_save_replaces_the_full_year(hass: HomeAssistant) -> None:
 
 
 async def test_concurrent_saves_do_not_interleave(hass: HomeAssistant) -> None:
-    """Two concurrent saves on the same year each fully apply, never mixed (I9).
+    """Two concurrent saves on the same year each fully apply, never mixed.
 
     Each save goes through its own SessionYearStore instance, as two
     independent call sites would, so this only passes if the lock is shared
@@ -157,7 +158,7 @@ def test_backup_store_file_does_nothing_when_file_is_missing(tmp_path: Any) -> N
 async def test_migration_backs_up_before_writing(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """Loading a store at an older schema version triggers the backup (6.1)."""
+    """Loading a store at an older schema version triggers the backup."""
     key = store_key_sessions(2026)
     hass_storage[key] = {"version": 1, "minor_version": 0, "data": {"sessions": []}}
 
@@ -167,3 +168,58 @@ async def test_migration_backs_up_before_writing(
     assert backup.call_count == 1
     _path, old_major, old_minor = backup.call_args[0]
     assert (old_major, old_minor) == (1, 0)
+
+
+async def test_the_sessions_of_a_year_are_read_from_disk_once(hass: HomeAssistant) -> None:
+    store = SessionYearStore(hass, 2026)
+    await store.async_save([_session("a")])
+
+    with patch(
+        "homeassistant.helpers.storage.Store.async_load", side_effect=AssertionError
+    ) as load:
+        assert [s.id for s in await SessionYearStore(hass, 2026).async_load()] == ["a"]
+        await store.async_update(lambda current: [*current, _session("b")])
+        assert [s.id for s in await store.async_load()] == ["a", "b"]
+    load.assert_not_called()
+
+
+async def test_a_failed_write_reads_the_sessions_from_disk_again(hass: HomeAssistant) -> None:
+    store = SessionYearStore(hass, 2026)
+    await store.async_save([_session("a")])
+
+    with (
+        patch("homeassistant.helpers.storage.Store.async_save", side_effect=OSError("disk full")),
+        pytest.raises(OSError),
+    ):
+        await store.async_update(lambda current: [*current, _session("b")])
+
+    assert [s.id for s in await store.async_load()] == ["a"]
+
+
+async def test_a_read_that_began_before_a_write_does_not_keep_the_older_state(
+    hass: HomeAssistant,
+) -> None:
+    store = SessionYearStore(hass, 2026)
+    await store.async_save([_session("a")])
+    hass.data["ev_charging"]["session_year_stores"][2026].sessions = None
+
+    original = Store.async_load
+    release = asyncio.Event()
+    calls = 0
+
+    async def _slow_first_load(self: Store) -> Any:
+        nonlocal calls
+        calls += 1
+        data = await original(self)
+        if calls == 1:
+            await release.wait()
+        return data
+
+    with patch("homeassistant.helpers.storage.Store.async_load", _slow_first_load):
+        early = hass.async_create_task(store.async_load())
+        await asyncio.sleep(0)
+        await store.async_update(lambda current: [*current, _session("b")])
+        release.set()
+        assert [s.id for s in await early] == ["a"]
+
+    assert [s.id for s in await store.async_load()] == ["a", "b"]

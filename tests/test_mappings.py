@@ -1,4 +1,4 @@
-"""Tests for loading, validating and looking up device mapping files (4.7)."""
+"""Tests for loading, validating and looking up device mapping files."""
 
 import copy
 import json
@@ -30,8 +30,8 @@ def test_all_shipped_mapping_files_load_without_error() -> None:
     assert set(loaded) == SHIPPED_IDS
 
 
-def test_keba_p40_plug_state_and_error_match_the_concept() -> None:
-    """The KEBA P40 mapping carries the exact values from chapter 4.7."""
+def test_keba_p40_plug_state_and_error_carry_the_expected_values() -> None:
+    """The KEBA P40 mapping carries the expected values."""
     loaded = mappings.load_all(mappings.MAPPINGS_DIR)
     keba = loaded["openems_keba_p40"]
 
@@ -58,8 +58,8 @@ def test_keba_p40_plug_state_and_error_match_the_concept() -> None:
     assert keba.role_values("identification") == {}
 
 
-def test_mercedes_me_charge_state_and_type_match_the_concept() -> None:
-    """The Mercedes Me mapping carries the exact values from chapter 4.7, error is neutral."""
+def test_mercedes_me_charge_state_and_type_carry_the_expected_values() -> None:
+    """The Mercedes Me mapping carries the expected values, error is neutral."""
     loaded = mappings.load_all(mappings.MAPPINGS_DIR)
     mercedes = loaded["mbapi2020_mercedes_me"]
 
@@ -87,8 +87,8 @@ def test_mercedes_me_plug_state_reads_the_charge_inlet_coupler() -> None:
     }
 
 
-def test_skoda_charge_state_and_plug_state_match_the_concept() -> None:
-    """The Škoda mapping's charge_state, charge_type and plug_state match chapter 4.7.
+def test_skoda_charge_state_and_plug_state_carry_the_expected_values() -> None:
+    """The Škoda mapping's charge_state, charge_type and plug_state carry the expected values.
 
     connect_cable is deliberately connected_idle, not disconnected: the
     source integration's own maintainers confirmed it fires while the cable

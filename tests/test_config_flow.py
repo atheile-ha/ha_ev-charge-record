@@ -120,7 +120,7 @@ def _no_device(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _mock_source_integrations(hass: HomeAssistant) -> None:
-    """Make the mapped source integrations appear installed and current enough (4.7, O20)."""
+    """Make the mapped source integrations appear installed and current enough."""
     mock_integration(hass, MockModule("openems", partial_manifest={"version": "1.7.2"}))
     mock_integration(hass, MockModule("mbapi2020", partial_manifest={"version": "0.29.2"}))
     mock_integration(hass, MockModule("myskoda", partial_manifest={"version": "1.36.1"}))
@@ -285,7 +285,7 @@ def _excluded_texts(data_schema: Any) -> list[str]:
 
 
 async def test_wallbox_device_step_is_shown_first(hass: HomeAssistant) -> None:
-    """The wallbox flow's first step is the mandatory device choice (O19)."""
+    """The wallbox flow's first step is the mandatory device choice."""
     entry = await _setup_hub(hass)
 
     result = await hass.config_entries.subentries.async_init(
@@ -300,7 +300,7 @@ async def test_wallbox_device_step_is_shown_first(hass: HomeAssistant) -> None:
 async def test_wallbox_device_choice_excludes_devices_below_min_version(
     hass: HomeAssistant,
 ) -> None:
-    """A device whose source integration is too old is not offered, with a hint (4.7, O20)."""
+    """A device whose source integration is too old is not offered, with a hint."""
     mock_integration(hass, MockModule("openems", partial_manifest={"version": "1.0.0"}))
     entry = await _setup_hub(hass)
 
@@ -326,7 +326,7 @@ async def test_wallbox_device_choice_has_no_excluded_section_when_nothing_is_exc
 
 
 async def test_vehicle_device_choice_excluded_text_is_translated(hass: HomeAssistant) -> None:
-    """The excluded-devices text comes from translations, not a hardcoded language (4.7)."""
+    """The excluded-devices text comes from translations, not a hardcoded language."""
     hass.config.language = "de"
     mock_integration(hass, MockModule("mbapi2020", partial_manifest={"version": "0.1.0"}))
     entry = await _setup_hub(hass)
@@ -344,7 +344,7 @@ async def test_vehicle_device_choice_excluded_text_is_translated(hass: HomeAssis
 async def test_wallbox_reconfigure_keeps_the_current_device_even_if_now_too_old(
     hass: HomeAssistant,
 ) -> None:
-    """Reconfiguring never silently drops the subentry's already-chosen device (O20)."""
+    """Reconfiguring never silently drops the subentry's already-chosen device."""
     entry = await _setup_hub(hass)
     await _add_wallbox(hass, entry)
     subentry = next(iter(entry.get_subentries_of_type(SUBENTRY_TYPE_WALLBOX)))
@@ -418,7 +418,7 @@ async def test_wallbox_identification_window_out_of_range_is_rejected(
 
 
 async def test_wallbox_requires_charge_power_and_plug_state(hass: HomeAssistant) -> None:
-    """charge_power and plug_state are mandatory roles (5.1)."""
+    """charge_power and plug_state are mandatory roles."""
     entry = await _setup_hub(hass)
 
     result = await _add_wallbox(
@@ -434,7 +434,7 @@ async def test_wallbox_requires_charge_power_and_plug_state(hass: HomeAssistant)
 
 
 async def test_wallbox_accepts_energy_session_without_energy_total(hass: HomeAssistant) -> None:
-    """Only one of energy_total and energy_session needs to be assigned (5.4)."""
+    """Only one of energy_total and energy_session needs to be assigned."""
     entry = await _setup_hub(hass)
 
     result = await _add_wallbox(
@@ -469,7 +469,7 @@ async def test_wallbox_device_choice_leaves_no_mapping_step(hass: HomeAssistant)
 
 async def test_state_error_role_is_stored_without_a_mapping_step(hass: HomeAssistant) -> None:
     """A non-binary_sensor error role is stored directly; its classification comes from the
-    device's mapping file, not from a step in this flow (E29)."""
+    device's mapping file, not from a step in this flow."""
     entry = await _setup_hub(hass)
 
     result = await _add_wallbox(hass, entry, roles={"error": "sensor.wallbox_error_state"})
@@ -766,7 +766,7 @@ async def test_vehicle_can_be_removed(hass: HomeAssistant) -> None:
 async def test_identify_by_vehicle_api_requires_charge_state_and_location(
     hass: HomeAssistant,
 ) -> None:
-    """identify_by_vehicle_api needs charge_state and location assigned (4.4)."""
+    """identify_by_vehicle_api needs charge_state and location assigned."""
     entry = await _setup_hub(hass)
 
     result = await _add_vehicle(hass, entry, identify_by_vehicle_api=True)
@@ -799,7 +799,7 @@ async def test_identify_by_vehicle_api_allowed_with_required_roles(hass: HomeAss
 async def test_vehicle_device_choice_is_optional_without_charge_roles(
     hass: HomeAssistant,
 ) -> None:
-    """A vehicle without charge_state or charge_type needs no device (5.2), e.g. a guest
+    """A vehicle without charge_state or charge_type needs no device, e.g. a guest
     vehicle or one tracked only via soc/odometer/location."""
     entry = await _setup_hub(hass)
 
@@ -810,7 +810,7 @@ async def test_vehicle_device_choice_is_optional_without_charge_roles(
 
 
 async def test_vehicle_charge_state_without_a_device_is_rejected(hass: HomeAssistant) -> None:
-    """Assigning charge_state without choosing a device is an incomplete configuration (E33)."""
+    """Assigning charge_state without choosing a device is an incomplete configuration."""
     entry = await _setup_hub(hass)
 
     result = await _add_vehicle(
@@ -914,7 +914,7 @@ async def test_reconfigure_updates_global_settings(hass: HomeAssistant) -> None:
 
 
 async def test_reconfigure_stores_grid_and_price_roles(hass: HomeAssistant) -> None:
-    """Grid balance and price roles are editable from the hub's global settings (4.2, E24)."""
+    """Grid balance and price roles are editable from the hub's global settings."""
     entry = await _setup_hub(hass)
 
     result = await hass.config_entries.flow.async_init(
@@ -945,7 +945,7 @@ async def test_reconfigure_stores_grid_and_price_roles(hass: HomeAssistant) -> N
 async def test_reconfigure_rejects_grid_power_and_grid_import_together(
     hass: HomeAssistant,
 ) -> None:
-    """grid_power and grid_import/grid_export are mutually exclusive alternatives (4.2)."""
+    """grid_power and grid_import/grid_export are mutually exclusive alternatives."""
     entry = await _setup_hub(hass)
 
     result = await hass.config_entries.flow.async_init(
@@ -973,7 +973,7 @@ async def test_reconfigure_rejects_grid_power_and_grid_import_together(
 async def test_reconfigure_rejects_price_entity_and_fixed_value_together(
     hass: HomeAssistant,
 ) -> None:
-    """price_grid accepts an entity role or a fixed value, never both (4.2)."""
+    """price_grid accepts an entity role or a fixed value, never both."""
     entry = await _setup_hub(hass)
 
     result = await hass.config_entries.flow.async_init(
@@ -1049,7 +1049,7 @@ async def test_reconfigure_rejects_update_interval_out_of_range(hass: HomeAssist
 
 
 async def test_renaming_role_entity_keeps_resolution_valid(hass: HomeAssistant) -> None:
-    """Renaming a role's underlying entity does not break resolution (E15, 4.8)."""
+    """Renaming a role's underlying entity does not break resolution."""
     registry = er.async_get(hass)
     entity_entry = registry.async_get_or_create("sensor", "test", "wallbox_power_unique")
     hass.states.async_set(entity_entry.entity_id, "1.5", {"unit_of_measurement": "kW"})
@@ -1333,3 +1333,53 @@ async def test_an_entity_role_can_be_cleared_in_the_reconfigure_form(hass: HomeA
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert entry.subentries[subentry.subentry_id].data["soc"] is None
+
+
+async def test_reconfigure_rejects_a_geocoding_address_that_is_no_http_url(
+    hass: HomeAssistant,
+) -> None:
+    entry = await _setup_hub(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "update_interval_s": 30,
+            "solar_valuation": "feed_in_tariff",
+            "geocoding_enabled": True,
+            "geocoding_url": "nominatim.example/reverse",
+            "geocoding_contact": "test@example.invalid",
+            "estimate_uncertain_threshold_pct": 5,
+            "grid_power_inverted": False,
+            "notifications": {},
+        },
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"geocoding_url": "geocoding_url_invalid"}
+
+
+async def test_reconfigure_accepts_a_local_http_geocoding_service(hass: HomeAssistant) -> None:
+    entry = await _setup_hub(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "update_interval_s": 30,
+            "solar_valuation": "feed_in_tariff",
+            "geocoding_enabled": True,
+            "geocoding_url": "http://192.0.2.10:8080/reverse",
+            "geocoding_contact": "test@example.invalid",
+            "estimate_uncertain_threshold_pct": 5,
+            "grid_power_inverted": False,
+            "notifications": {},
+        },
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"

@@ -1,4 +1,4 @@
-"""Address lookup for external charging sessions, rate-limited (7.7).
+"""Address lookup for external charging sessions, rate-limited.
 
 The only outbound call this integration makes to a third party. A failure
 never raises past this module: the caller gets None and tries again later.
@@ -25,7 +25,7 @@ async def _async_fetch(
 ) -> str | None:
     """Perform one reverse-geocoding request. Never raises.
 
-    Coordinates are personal data (I5) and are only ever logged truncated,
+    Coordinates are personal data and are only ever logged truncated,
     and only on the debug level.
     """
     session = async_get_clientsession(hass)
@@ -33,11 +33,11 @@ async def _async_fetch(
     headers = {"User-Agent": f"ev_charging Home Assistant integration ({contact})"}
     try:
         async with asyncio.timeout(GEOCODING_TIMEOUT_S):
-            response = await session.get(url, params=params, headers=headers)
-            if response.status != 200:
-                _LOGGER.debug("Geocoding request answered with status %s", response.status)
-                return None
-            data = await response.json(content_type=None)
+            async with session.get(url, params=params, headers=headers) as response:
+                if response.status != 200:
+                    _LOGGER.debug("Geocoding request answered with status %s", response.status)
+                    return None
+                data = await response.json(content_type=None)
     except Exception:
         _LOGGER.debug("Geocoding request failed", exc_info=True)
         return None

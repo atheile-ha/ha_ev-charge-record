@@ -499,7 +499,7 @@ async def test_stats_count_open_followups_per_month(
     assert months[0]["open_followups"] == 0
 
 
-# ------------------------------------------------------------------------- I7
+# ------------------------------------------------------------- permission checks
 
 
 @pytest.mark.parametrize(
@@ -528,7 +528,7 @@ async def test_every_write_command_rejects_a_non_administrator(
     command: str,
     params: dict[str, Any],
 ) -> None:
-    """I7: every schreibende WebSocket-Kommando trägt require_admin."""
+    """Every writing WebSocket command requires an administrator."""
     await _store(hass, 2026, [_session("a", "2026-05-03T08:00:00+02:00")])
     client = await hass_ws_client(hass, hass_read_only_access_token)
 

@@ -390,3 +390,38 @@ async def test_removing_the_integration_discards_the_factors(
     await hass.async_block_till_done()
 
     assert STORE_KEY_EFFICIENCY not in hass_storage
+
+
+async def test_requests_before_a_recomputation_starts_are_served_by_it(
+    hass: HomeAssistant,
+) -> None:
+    """Several requests in a row read the sessions once; a later request reads them again."""
+    await efficiency.async_setup(hass)
+    with patch(
+        "custom_components.ev_charging.efficiency.compute_factors",
+        wraps=efficiency.compute_factors,
+    ) as computed:
+        efficiency.schedule_recompute(hass)
+        efficiency.schedule_recompute(hass)
+        efficiency.schedule_recompute(hass)
+        await hass.async_block_till_done()
+        assert computed.call_count == 1
+
+        efficiency.schedule_recompute(hass)
+        await hass.async_block_till_done()
+        assert computed.call_count == 2
+    await efficiency.async_unload(hass)
+
+
+async def test_a_failed_recomputation_does_not_block_later_ones(hass: HomeAssistant) -> None:
+    await efficiency.async_setup(hass)
+    with patch(
+        "custom_components.ev_charging.efficiency.compute_factors",
+        side_effect=[RuntimeError("boom"), []],
+    ) as computed:
+        efficiency.schedule_recompute(hass)
+        await hass.async_block_till_done()
+        efficiency.schedule_recompute(hass)
+        await hass.async_block_till_done()
+    assert computed.call_count == 2
+    await efficiency.async_unload(hass)

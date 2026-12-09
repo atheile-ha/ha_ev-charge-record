@@ -37,10 +37,12 @@ import {
   EMPTY_FILTERS,
   NO_CARD,
   UNASSIGNED,
+  allowedViews,
   applyFilters,
   cardOptions,
   currentYearMonth,
   defaultState,
+  effectiveView,
   hasActiveFilter,
   monthlySummaries,
   sessionsOfMonth,
@@ -205,7 +207,7 @@ export class EvChargingPanelView extends LitElement {
       this._yearSessions = undefined;
       void this._loadYear(hass, state.year, false);
     }
-    if (state.view === "correction" && !this._openRequested) {
+    if (this._view(state) === "correction" && !this._openRequested) {
       this._openRequested = true;
       void this._loadOpenSessions(hass, false);
     }
@@ -219,7 +221,7 @@ export class EvChargingPanelView extends LitElement {
     }
     void this._loadShared(hass, true);
     void this._loadYear(hass, state.year, true);
-    if (state.view === "correction") {
+    if (this._view(state) === "correction") {
       void this._loadOpenSessions(hass, true);
     }
   }
@@ -335,6 +337,11 @@ export class EvChargingPanelView extends LitElement {
     }
   }
 
+  // The view shown to this user; the correction view only for administrators.
+  private _view(state: PanelState): ViewId {
+    return effectiveView(state.view, this.hass?.user?.is_admin === true);
+  }
+
   protected override render(): TemplateResult | typeof nothing {
     const state = this._state;
     if (!state || !this.hass) {
@@ -352,9 +359,9 @@ export class EvChargingPanelView extends LitElement {
         ${this._renderTabs(t, state)}
         ${this._renderFilters(t, state)}
         ${this._renderPeriod(t, state)}
-        ${state.view === "overview"
+        ${this._view(state) === "overview"
           ? this._renderOverview(t, state)
-          : state.view === "detail"
+          : this._view(state) === "detail"
             ? this._renderDetail(t, state)
             : this._renderCorrection(t, state)}
         <p class="hint muted">${t("multi_day_hint")} ${t("estimate_hint")}</p>
@@ -373,11 +380,13 @@ export class EvChargingPanelView extends LitElement {
   }
 
   private _renderTabs(t: Translate, state: PanelState): TemplateResult {
+    const shown = this._view(state);
+    const allowed = allowedViews(this.hass?.user?.is_admin === true);
     return html`<nav class="tabs">
-      ${VIEWS.map(
+      ${VIEWS.filter((view) => allowed.includes(view.id)).map(
         (view) => html`<button
-          class=${classMap({ tab: true, active: view.id === state.view })}
-          aria-current=${view.id === state.view ? "page" : "false"}
+          class=${classMap({ tab: true, active: view.id === shown })}
+          aria-current=${view.id === shown ? "page" : "false"}
           @click=${() => this._setState({ view: view.id })}
         >
           ${t(view.label)}

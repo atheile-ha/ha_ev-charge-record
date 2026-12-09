@@ -42,7 +42,7 @@ export interface LiveSources {
 
 // One running session as the server resolves it: the wallbox's own session,
 // always first and present even without a session there, or one vehicle's
-// own externally detected session (11.1, E34, E37).
+// own externally detected session.
 export interface LiveBlock {
   kind: LiveBlockKind;
   state: LiveState;

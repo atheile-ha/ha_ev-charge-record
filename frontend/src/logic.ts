@@ -39,6 +39,17 @@ export function currentYearMonth(now: Date, timeZone: string): { year: number; m
   return { year: pick("year"), month: pick("month") };
 }
 
+// The views a user may open. Correcting stored sessions is reserved for
+// administrators; everyone else reads the overview and the detail list.
+export function allowedViews(isAdmin: boolean): ViewId[] {
+  return isAdmin ? ["overview", "detail", "correction"] : ["overview", "detail"];
+}
+
+// The view actually shown: a view the user may not open falls back to the overview.
+export function effectiveView(view: ViewId, isAdmin: boolean): ViewId {
+  return allowedViews(isAdmin).includes(view) ? view : "overview";
+}
+
 export function defaultState(now: Date, timeZone: string): PanelState {
   return { view: "overview", ...currentYearMonth(now, timeZone), filters: { ...EMPTY_FILTERS } };
 }

@@ -20,15 +20,17 @@ from custom_components.ev_charging.const import (
     SERVICE_UPDATE_SESSION,
     STORE_KEY_JOURNAL,
     STORE_KEY_RUNTIME,
+    TITLE,
 )
 from custom_components.ev_charging.diagnostics import async_get_config_entry_diagnostics
 from custom_components.ev_charging.journal import prune, sanitize, shorten_card
+from custom_components.ev_charging.models import HubSettings
 from custom_components.ev_charging.store import JournalStore
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import Unauthorized
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockUser
+from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from tests.fake_modbus import FakeDevice, install
@@ -92,7 +94,7 @@ def _stored_entry(moment: Any, event: str = "old") -> dict[str, Any]:
     return {"time": moment.isoformat(timespec="milliseconds"), "event": event}
 
 
-# ---------------------------------------------------------------- pure (I25)
+# ---------------------------------------------------------------- pure
 
 
 def test_sanitize_drops_personal_fields_and_shortens_the_card() -> None:
@@ -153,7 +155,7 @@ def test_prune_drops_an_entry_without_a_readable_time() -> None:
     assert prune([{"event": "x"}, {"time": "garbage", "event": "y"}], now) == []
 
 
-# ------------------------------------------------------- integration (I25)
+# ------------------------------------------------------- integration
 
 
 async def test_an_entry_never_holds_a_full_card_a_vin_or_an_address(hass: HomeAssistant) -> None:
@@ -604,3 +606,20 @@ async def test_removing_the_integration_discards_journal_and_runtime_state(
     assert STORE_KEY_JOURNAL not in hass_storage
     assert STORE_KEY_RUNTIME not in hass_storage
     assert len(await _stored(hass)) == 1
+
+
+async def test_diagnostics_redact_the_geocoding_contact(hass: HomeAssistant) -> None:
+    """The contact sent to the geocoding service does not appear in the diagnostics."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=TITLE,
+        data=HubSettings(
+            geocoding_enabled=True, geocoding_contact="test@example.invalid"
+        ).to_dict(),
+    )
+    entry.add_to_hass(hass)
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert diagnostics["hub"]["geocoding_contact"] == "**REDACTED**"
+    assert "test@example.invalid" not in json.dumps(diagnostics, default=str)

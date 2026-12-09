@@ -2,6 +2,7 @@ export interface HomeAssistant {
   language: string;
   locale: { language: string };
   config: { currency: string; time_zone: string };
+  user?: { is_admin: boolean };
   callWS<T>(message: Record<string, unknown>): Promise<T>;
   connection: {
     subscribeMessage<T>(

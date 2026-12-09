@@ -1,11 +1,9 @@
-"""Service handlers with permission checks (13.3, I6)."""
+"""Service handlers with permission checks."""
 
 from __future__ import annotations
 
 import logging
 from dataclasses import replace
-from datetime import datetime
-from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
@@ -14,7 +12,7 @@ from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
-from . import efficiency, geocoding, journal, session_manager
+from . import corrections, efficiency, geocoding, journal
 from .const import (
     ATTR_CONFIRM,
     ATTR_ODOMETER_KM,
@@ -34,7 +32,8 @@ from .const import (
     SERVICE_UPDATE_SESSION,
     UPDATE_SESSION_FIELDS,
 )
-from .models import HubSettings, Session
+from .corrections import NON_NEGATIVE, PERCENT, cv_offset_datetime
+from .models import Session
 from .store import SessionYearStore, async_list_session_years
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,32 +42,19 @@ _DELETE_ALL_DATA_SCHEMA = vol.Schema({vol.Required(ATTR_CONFIRM): cv.boolean})
 _RETRY_ADDRESS_SCHEMA = vol.Schema({vol.Required(ATTR_SESSION_ID): cv.string})
 
 
-def _cv_offset_datetime(value: Any) -> datetime:
-    """Validate an ISO 8601 timestamp with a UTC offset (6.4)."""
-    if not isinstance(value, str):
-        raise vol.Invalid("expected a string")
-    try:
-        return session_manager.parse_offset_datetime(value)
-    except ValueError as err:
-        raise vol.Invalid(str(err)) from err
-
-
-_PERCENT = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
-_NON_NEGATIVE = vol.All(vol.Coerce(float), vol.Range(min=0))
-
 _UPDATE_SESSION_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_SESSION_ID): cv.string,
-        vol.Optional("soc_start"): _PERCENT,
-        vol.Optional("soc_end"): _PERCENT,
-        vol.Optional("odometer_km"): _NON_NEGATIVE,
-        vol.Optional("energy_billed_kwh"): _NON_NEGATIVE,
-        vol.Optional("cost"): _NON_NEGATIVE,
+        vol.Optional("soc_start"): PERCENT,
+        vol.Optional("soc_end"): PERCENT,
+        vol.Optional("odometer_km"): NON_NEGATIVE,
+        vol.Optional("energy_billed_kwh"): NON_NEGATIVE,
+        vol.Optional("cost"): NON_NEGATIVE,
         vol.Optional("charge_type"): vol.In(CURRENT_TYPES),
         vol.Optional("address"): cv.string,
         vol.Optional("note"): cv.string,
         vol.Optional("provider"): cv.string,
-        vol.Optional("plug_end"): _cv_offset_datetime,
+        vol.Optional("plug_end"): cv_offset_datetime,
         vol.Optional("location_conflict"): vol.All(cv.boolean, vol.In([False])),
     }
 )
@@ -81,21 +67,21 @@ _MERGE_SESSIONS_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_SESSION_IDS): vol.All(cv.ensure_list, [cv.string], vol.Length(min=1)),
         vol.Required(ATTR_CONFIRM): cv.boolean,
-        vol.Optional(ATTR_ODOMETER_KM, default=dict): {cv.string: _NON_NEGATIVE},
+        vol.Optional(ATTR_ODOMETER_KM, default=dict): {cv.string: NON_NEGATIVE},
     }
 )
 _CREATE_SESSION_SCHEMA = vol.Schema(
     {
         vol.Required("location"): vol.In(LOCATIONS),
-        vol.Required("plug_start"): _cv_offset_datetime,
-        vol.Required("plug_end"): _cv_offset_datetime,
+        vol.Required("plug_start"): cv_offset_datetime,
+        vol.Required("plug_end"): cv_offset_datetime,
         vol.Optional(ATTR_VEHICLE_ID): cv.string,
-        vol.Optional("soc_start"): _PERCENT,
-        vol.Optional("soc_end"): _PERCENT,
-        vol.Optional("odometer_km"): _NON_NEGATIVE,
-        vol.Optional("energy_billed_kwh"): _NON_NEGATIVE,
+        vol.Optional("soc_start"): PERCENT,
+        vol.Optional("soc_end"): PERCENT,
+        vol.Optional("odometer_km"): NON_NEGATIVE,
+        vol.Optional("energy_billed_kwh"): NON_NEGATIVE,
         vol.Optional("charge_type"): vol.In(CURRENT_TYPES),
-        vol.Optional("cost"): _NON_NEGATIVE,
+        vol.Optional("cost"): NON_NEGATIVE,
         vol.Optional("address"): cv.string,
         vol.Optional("note"): cv.string,
         vol.Optional("provider"): cv.string,
@@ -109,7 +95,7 @@ def _now_iso() -> str:
 
 
 async def _async_require_admin(hass: HomeAssistant, call: ServiceCall, *, permission: str) -> None:
-    """Reject a service call unless it comes from an administrator (I6)."""
+    """Reject a service call unless it comes from an administrator."""
     user_id = call.context.user_id
     user = await hass.auth.async_get_user(user_id) if user_id else None
     if user is None or not user.is_admin:
@@ -120,7 +106,9 @@ async def _async_handle_delete_all_data(hass: HomeAssistant, call: ServiceCall) 
     """Delete every session of every year, after confirmation and admin check."""
     await _async_require_admin(hass, call, permission=SERVICE_DELETE_ALL_DATA)
     if not call.data.get(ATTR_CONFIRM):
-        raise ServiceValidationError("delete_all_data requires confirm: true")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="delete_all_confirm_required"
+        )
 
     years = await async_list_session_years(hass)
     for year in years:
@@ -134,22 +122,25 @@ async def _async_handle_delete_all_data(hass: HomeAssistant, call: ServiceCall) 
     _LOGGER.info("Deleted all ev_charging session data for years: %s", years)
 
 
-def _hub_settings(hass: HomeAssistant) -> HubSettings | None:
-    """Return the global settings of the loaded hub entry, if there is one."""
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        if entry.state is ConfigEntryState.LOADED:
-            return HubSettings.from_dict(entry.data)
-    return None
+def _validation_error(err: corrections.SessionOperationError) -> ServiceValidationError:
+    """Turn a rejected session correction into the error shown to the caller."""
+    return ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key=err.translation_key,
+        translation_placeholders=err.translation_placeholders,
+    )
 
 
 async def _async_handle_retry_address(hass: HomeAssistant, call: ServiceCall) -> None:
-    """Look up the address of one stored session again, after admin check (7.7)."""
+    """Look up the address of one stored session again, after admin check."""
     await _async_require_admin(hass, call, permission=SERVICE_RETRY_ADDRESS)
     session_id = call.data[ATTR_SESSION_ID]
 
-    settings = _hub_settings(hass)
+    settings = corrections.hub_settings(hass)
     if settings is None or not settings.geocoding_enabled or not settings.geocoding_contact:
-        raise ServiceValidationError("Geocoding is disabled")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="geocoding_disabled"
+        )
 
     for year in await async_list_session_years(hass):
         store = SessionYearStore(hass, year)
@@ -158,7 +149,11 @@ async def _async_handle_retry_address(hass: HomeAssistant, call: ServiceCall) ->
         if target is None:
             continue
         if target.latitude is None or target.longitude is None:
-            raise ServiceValidationError(f"Session {session_id} has no coordinates to look up")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="session_no_coordinates",
+                translation_placeholders={"session_id": session_id},
+            )
 
         address = await geocoding.async_get_queue(hass).async_lookup(
             hass,
@@ -190,18 +185,22 @@ async def _async_handle_retry_address(hass: HomeAssistant, call: ServiceCall) ->
         )
         return
 
-    raise ServiceValidationError(f"No session with id {session_id}")
+    raise ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key="session_not_found",
+        translation_placeholders={"session_id": session_id},
+    )
 
 
 async def _async_handle_update_session(hass: HomeAssistant, call: ServiceCall) -> None:
-    """Apply a nacherfassung or correction to a stored session, after admin check (10, 13)."""
+    """Apply a nacherfassung or correction to a stored session, after admin check."""
     await _async_require_admin(hass, call, permission=SERVICE_UPDATE_SESSION)
     session_id = call.data[ATTR_SESSION_ID]
     values = {name: call.data[name] for name in UPDATE_SESSION_FIELDS if name in call.data}
     try:
-        await session_manager.async_update_session(hass, session_id, values)
-    except session_manager.SessionOperationError as err:
-        raise ServiceValidationError(str(err)) from err
+        await corrections.async_update_session(hass, session_id, values)
+    except corrections.SessionOperationError as err:
+        raise _validation_error(err) from err
     journal.add_admin(
         hass,
         SERVICE_UPDATE_SESSION,
@@ -216,56 +215,56 @@ async def _async_handle_delete_session(hass: HomeAssistant, call: ServiceCall) -
     await _async_require_admin(hass, call, permission=SERVICE_DELETE_SESSION)
     session_id = call.data[ATTR_SESSION_ID]
     try:
-        await session_manager.async_delete_session(hass, session_id)
-    except session_manager.SessionOperationError as err:
-        raise ServiceValidationError(str(err)) from err
+        await corrections.async_delete_session(hass, session_id)
+    except corrections.SessionOperationError as err:
+        raise _validation_error(err) from err
     journal.add_admin(
         hass, SERVICE_DELETE_SESSION, user_id=call.context.user_id, session_ids=[session_id]
     )
 
 
 async def _async_handle_close_followup(hass: HomeAssistant, call: ServiceCall) -> None:
-    """Accept a session's missing values as final, after admin check (10)."""
+    """Accept a session's missing values as final, after admin check."""
     await _async_require_admin(hass, call, permission=SERVICE_CLOSE_FOLLOWUP)
     session_id = call.data[ATTR_SESSION_ID]
     try:
-        await session_manager.async_close_followup(hass, session_id)
-    except session_manager.SessionOperationError as err:
-        raise ServiceValidationError(str(err)) from err
+        await corrections.async_close_followup(hass, session_id)
+    except corrections.SessionOperationError as err:
+        raise _validation_error(err) from err
     journal.add_admin(
         hass,
         SERVICE_CLOSE_FOLLOWUP,
         user_id=call.context.user_id,
         session_ids=[session_id],
-        fields=session_manager.CLOSE_FOLLOWUP_FIELDS,
+        fields=corrections.CLOSE_FOLLOWUP_FIELDS,
     )
 
 
 async def _async_handle_correct_vehicle(hass: HomeAssistant, call: ServiceCall) -> None:
-    """Reassign a stored session to a different vehicle, after admin check (7.8)."""
+    """Reassign a stored session to a different vehicle, after admin check."""
     await _async_require_admin(hass, call, permission=SERVICE_CORRECT_VEHICLE)
     session_id = call.data[ATTR_SESSION_ID]
     try:
-        await session_manager.async_correct_vehicle(hass, session_id, call.data[ATTR_VEHICLE_ID])
-    except session_manager.SessionOperationError as err:
-        raise ServiceValidationError(str(err)) from err
+        await corrections.async_correct_vehicle(hass, session_id, call.data[ATTR_VEHICLE_ID])
+    except corrections.SessionOperationError as err:
+        raise _validation_error(err) from err
     journal.add_admin(
         hass,
         SERVICE_CORRECT_VEHICLE,
         user_id=call.context.user_id,
         session_ids=[session_id],
-        fields=session_manager.CORRECT_VEHICLE_FIELDS,
+        fields=corrections.CORRECT_VEHICLE_FIELDS,
     )
 
 
 async def _async_handle_create_session(hass: HomeAssistant, call: ServiceCall) -> None:
-    """Fully reconstruct a past charging session by hand, after admin check (13)."""
+    """Fully reconstruct a past charging session by hand, after admin check."""
     await _async_require_admin(hass, call, permission=SERVICE_CREATE_SESSION)
     fields = dict(call.data)
     try:
-        created = await session_manager.async_create_session(hass, fields)
-    except session_manager.SessionOperationError as err:
-        raise ServiceValidationError(str(err)) from err
+        created = await corrections.async_create_session(hass, fields)
+    except corrections.SessionOperationError as err:
+        raise _validation_error(err) from err
     journal.add_admin(
         hass,
         SERVICE_CREATE_SESSION,
@@ -284,24 +283,24 @@ async def _async_handle_merge_sessions(hass: HomeAssistant, call: ServiceCall) -
         )
     odometer_inputs = dict(call.data[ATTR_ODOMETER_KM])
     try:
-        merged = await session_manager.async_merge_sessions(
+        merged = await corrections.async_merge_sessions(
             hass, call.data[ATTR_SESSION_IDS], odometer_inputs
         )
-    except session_manager.SessionMergeError as err:
+    except corrections.SessionMergeError as err:
         first = err.check.violations[0]
         raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key=f"merge_{first}",
             translation_placeholders={"sessions": ", ".join(err.check.missing_odometer)},
         ) from err
-    except session_manager.SessionNotFoundError as err:
+    except corrections.SessionNotFoundError as err:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="merge_session_not_found",
             translation_placeholders={"session_id": err.session_id},
         ) from err
-    except session_manager.SessionOperationError as err:
-        raise ServiceValidationError(str(err)) from err
+    except corrections.SessionOperationError as err:
+        raise _validation_error(err) from err
     journal.add_admin(
         hass,
         SERVICE_MERGE_SESSIONS,

@@ -1,4 +1,4 @@
-"""Tests for the delete_all_data and retry_address services (I6, 13.3, 7.7)."""
+"""Tests for the delete_all_data and retry_address services."""
 
 from __future__ import annotations
 
@@ -275,7 +275,7 @@ async def test_retry_address_leaves_the_session_unchanged_on_failure(
     assert unchanged.address_retry_pending is True
 
 
-# ------------------------------------------------------------------------- I6
+# ------------------------------------------------------------- permission checks
 
 
 def _home_session(**overrides: Any) -> Session:
@@ -295,7 +295,7 @@ async def _store_session(hass: HomeAssistant, session: Session, year: int = 2026
 
 
 async def test_update_session_rejects_non_admin_user(hass: HomeAssistant) -> None:
-    """I6: update_session checks call.context.user_id like every writing service."""
+    """update_session checks call.context.user_id like every writing service."""
     await _setup_hub(hass)
     user = await _add_user(hass, is_admin=False)
     await _store_session(hass, _home_session(open_fields=("odometer_km",)))
@@ -507,3 +507,37 @@ async def test_create_session_stores_a_new_session_for_an_admin(hass: HomeAssist
     (created,) = await SessionYearStore(hass, 2026).async_load()
     assert created.location == "external"
     assert created.cost == 12.5
+
+
+async def test_service_errors_are_translated(hass: HomeAssistant) -> None:
+    """A rejected call names a translation key instead of a fixed English text."""
+    await _setup_hub(hass, geocoding_enabled=False)
+    user = await _add_user(hass, is_admin=True)
+    context = Context(user_id=user.id)
+
+    with pytest.raises(ServiceValidationError) as not_found:
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_UPDATE_SESSION,
+            {ATTR_SESSION_ID: "missing", "note": "x"},
+            blocking=True,
+            context=context,
+        )
+    assert not_found.value.translation_key == "session_not_found"
+    assert not_found.value.translation_placeholders == {"session_id": "missing"}
+
+    with pytest.raises(ServiceValidationError) as confirm:
+        await hass.services.async_call(
+            DOMAIN, SERVICE_DELETE_ALL_DATA, {"confirm": False}, blocking=True, context=context
+        )
+    assert confirm.value.translation_key == "delete_all_confirm_required"
+
+    with pytest.raises(ServiceValidationError) as disabled:
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_RETRY_ADDRESS,
+            {ATTR_SESSION_ID: "missing"},
+            blocking=True,
+            context=context,
+        )
+    assert disabled.value.translation_key == "geocoding_disabled"

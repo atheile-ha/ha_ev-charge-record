@@ -1,4 +1,4 @@
-"""Loading, validation and lookup of the bundled device mapping files (4.7)."""
+"""Loading, validation and lookup of the bundled device mapping files."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ _VALID_KINDS = (SUBENTRY_TYPE_WALLBOX, SUBENTRY_TYPE_VEHICLE)
 
 @dataclass(frozen=True, slots=True)
 class MappingRole:
-    """One role entry of a device mapping file (4.7)."""
+    """One role entry of a device mapping file."""
 
     values: dict[str, str] | None = None
     register: dict[str, Any] | None = None
@@ -65,7 +65,7 @@ class MappingRole:
 
 @dataclass(frozen=True, slots=True)
 class DeviceMapping:
-    """A validated, parsed device mapping file (4.7)."""
+    """A validated, parsed device mapping file."""
 
     id: str
     kind: str
@@ -82,7 +82,7 @@ class DeviceMapping:
         """Return the device's display label, including its source integration.
 
         The same physical device connected through a different integration is
-        not the same mapping (E33): the raw values come from the source
+        not the same mapping: the raw values come from the source
         integration, not from the device itself. Naming it in the label
         prevents picking this entry for an unrelated connection path. Device
         and integration names are proper nouns, not translated.

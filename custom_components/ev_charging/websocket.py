@@ -13,7 +13,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
-from . import journal, session_manager
+from . import corrections, journal
 from .const import (
     CURRENT_TYPES,
     DEFAULT_RECENT_LIMIT,
@@ -25,6 +25,7 @@ from .const import (
     SUBENTRY_TYPE_VEHICLE,
     WS_LIVE_SUBSCRIBE,
 )
+from .corrections import NON_NEGATIVE, PERCENT, cv_offset_datetime
 from .models import Session, Vehicle
 from .session_manager import SessionManager
 from .store import SessionYearStore, async_list_session_years
@@ -272,21 +273,7 @@ def ws_live_subscribe(
     _push()
 
 
-# --------------------------------------------------------------------- write commands (I7)
-
-
-def _ws_offset_datetime(value: Any) -> datetime:
-    """Validate an ISO 8601 timestamp with a UTC offset (6.4)."""
-    if not isinstance(value, str):
-        raise vol.Invalid("expected a string")
-    try:
-        return session_manager.parse_offset_datetime(value)
-    except ValueError as err:
-        raise vol.Invalid(str(err)) from err
-
-
-_PERCENT = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
-_NON_NEGATIVE = vol.All(vol.Coerce(float), vol.Range(min=0))
+# --------------------------------------------------------------------- write commands
 
 
 def _journal_write(
@@ -312,12 +299,12 @@ def _journal_write(
 def _send_operation_error(
     connection: websocket_api.ActiveConnection,
     msg_id: int,
-    err: session_manager.SessionOperationError,
+    err: corrections.SessionOperationError,
 ) -> None:
     """Translate a rejected session correction into a WebSocket error response."""
     code = (
         websocket_api.ERR_NOT_FOUND
-        if isinstance(err, session_manager.SessionNotFoundError)
+        if isinstance(err, corrections.SessionNotFoundError)
         else websocket_api.ERR_INVALID_FORMAT
     )
     connection.send_error(msg_id, code, str(err))
@@ -327,16 +314,16 @@ def _send_operation_error(
     {
         vol.Required("type"): "ev_charging/sessions/update",
         vol.Required("session_id"): str,
-        vol.Optional("soc_start"): _PERCENT,
-        vol.Optional("soc_end"): _PERCENT,
-        vol.Optional("odometer_km"): _NON_NEGATIVE,
-        vol.Optional("energy_billed_kwh"): _NON_NEGATIVE,
-        vol.Optional("cost"): _NON_NEGATIVE,
+        vol.Optional("soc_start"): PERCENT,
+        vol.Optional("soc_end"): PERCENT,
+        vol.Optional("odometer_km"): NON_NEGATIVE,
+        vol.Optional("energy_billed_kwh"): NON_NEGATIVE,
+        vol.Optional("cost"): NON_NEGATIVE,
         vol.Optional("charge_type"): vol.In(CURRENT_TYPES),
         vol.Optional("address"): str,
         vol.Optional("note"): str,
         vol.Optional("provider"): str,
-        vol.Optional("plug_end"): _ws_offset_datetime,
+        vol.Optional("plug_end"): cv_offset_datetime,
         vol.Optional("location_conflict"): vol.In([False]),
     }
 )
@@ -345,11 +332,11 @@ def _send_operation_error(
 async def ws_sessions_update(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Apply a nacherfassung or correction to a stored session (10, 13, 15)."""
+    """Apply a nacherfassung or correction to a stored session."""
     values = {key: value for key, value in msg.items() if key not in ("type", "id", "session_id")}
     try:
-        updated = await session_manager.async_update_session(hass, msg["session_id"], values)
-    except session_manager.SessionOperationError as err:
+        updated = await corrections.async_update_session(hass, msg["session_id"], values)
+    except corrections.SessionOperationError as err:
         _send_operation_error(connection, msg["id"], err)
         return
     _journal_write(hass, connection, msg, session_ids=[msg["session_id"]], fields=values)
@@ -364,10 +351,10 @@ async def ws_sessions_update(
 async def ws_sessions_delete(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Remove one stored session (13)."""
+    """Remove one stored session."""
     try:
-        await session_manager.async_delete_session(hass, msg["session_id"])
-    except session_manager.SessionOperationError as err:
+        await corrections.async_delete_session(hass, msg["session_id"])
+    except corrections.SessionOperationError as err:
         _send_operation_error(connection, msg["id"], err)
         return
     _journal_write(hass, connection, msg, session_ids=[msg["session_id"]])
@@ -382,10 +369,10 @@ async def ws_sessions_delete(
 async def ws_sessions_close_followup(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Accept a session's missing values as final (10)."""
+    """Accept a session's missing values as final."""
     try:
-        updated = await session_manager.async_close_followup(hass, msg["session_id"])
-    except session_manager.SessionOperationError as err:
+        updated = await corrections.async_close_followup(hass, msg["session_id"])
+    except corrections.SessionOperationError as err:
         _send_operation_error(connection, msg["id"], err)
         return
     _journal_write(
@@ -393,7 +380,7 @@ async def ws_sessions_close_followup(
         connection,
         msg,
         session_ids=[msg["session_id"]],
-        fields=session_manager.CLOSE_FOLLOWUP_FIELDS,
+        fields=corrections.CLOSE_FOLLOWUP_FIELDS,
     )
     connection.send_result(msg["id"], {"session": _payload(updated)})
 
@@ -410,12 +397,12 @@ async def ws_sessions_close_followup(
 async def ws_sessions_correct_vehicle(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Reassign a stored session to a different vehicle, or resolve an unresolved one (7.8)."""
+    """Reassign a stored session to a different vehicle, or resolve an unresolved one."""
     try:
-        updated = await session_manager.async_correct_vehicle(
+        updated = await corrections.async_correct_vehicle(
             hass, msg["session_id"], msg["vehicle_id"]
         )
-    except session_manager.SessionOperationError as err:
+    except corrections.SessionOperationError as err:
         _send_operation_error(connection, msg["id"], err)
         return
     _journal_write(
@@ -423,7 +410,7 @@ async def ws_sessions_correct_vehicle(
         connection,
         msg,
         session_ids=[msg["session_id"]],
-        fields=session_manager.CORRECT_VEHICLE_FIELDS,
+        fields=corrections.CORRECT_VEHICLE_FIELDS,
     )
     connection.send_result(msg["id"], {"session": _payload(updated)})
 
@@ -432,15 +419,15 @@ async def ws_sessions_correct_vehicle(
     {
         vol.Required("type"): "ev_charging/sessions/create",
         vol.Required("location"): vol.In(LOCATIONS),
-        vol.Required("plug_start"): _ws_offset_datetime,
-        vol.Required("plug_end"): _ws_offset_datetime,
+        vol.Required("plug_start"): cv_offset_datetime,
+        vol.Required("plug_end"): cv_offset_datetime,
         vol.Optional("vehicle_id"): str,
-        vol.Optional("soc_start"): _PERCENT,
-        vol.Optional("soc_end"): _PERCENT,
-        vol.Optional("odometer_km"): _NON_NEGATIVE,
-        vol.Optional("energy_billed_kwh"): _NON_NEGATIVE,
+        vol.Optional("soc_start"): PERCENT,
+        vol.Optional("soc_end"): PERCENT,
+        vol.Optional("odometer_km"): NON_NEGATIVE,
+        vol.Optional("energy_billed_kwh"): NON_NEGATIVE,
         vol.Optional("charge_type"): vol.In(CURRENT_TYPES),
-        vol.Optional("cost"): _NON_NEGATIVE,
+        vol.Optional("cost"): NON_NEGATIVE,
         vol.Optional("address"): str,
         vol.Optional("note"): str,
         vol.Optional("provider"): str,
@@ -451,11 +438,11 @@ async def ws_sessions_correct_vehicle(
 async def ws_sessions_create(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Fully reconstruct a past charging session by hand (13)."""
+    """Fully reconstruct a past charging session by hand."""
     fields = {key: value for key, value in msg.items() if key not in ("type", "id")}
     try:
-        created = await session_manager.async_create_session(hass, fields)
-    except session_manager.SessionOperationError as err:
+        created = await corrections.async_create_session(hass, fields)
+    except corrections.SessionOperationError as err:
         _send_operation_error(connection, msg["id"], err)
         return
     _journal_write(hass, connection, msg, session_ids=[created.id], fields=fields)
@@ -466,7 +453,7 @@ async def ws_sessions_create(
     {
         vol.Required("type"): "ev_charging/sessions/merge",
         vol.Required("session_ids"): vol.All([str], vol.Length(min=1)),
-        vol.Optional("odometer_km", default=dict): {str: _NON_NEGATIVE},
+        vol.Optional("odometer_km", default=dict): {str: NON_NEGATIVE},
         vol.Optional("dry_run", default=False): bool,
     }
 )
@@ -483,10 +470,10 @@ async def ws_sessions_merge(
     an error and the store stays unchanged.
     """
     try:
-        merged = await session_manager.async_merge_sessions(
+        merged = await corrections.async_merge_sessions(
             hass, msg["session_ids"], dict(msg["odometer_km"]), dry_run=msg["dry_run"]
         )
-    except session_manager.SessionMergeError as err:
+    except corrections.SessionMergeError as err:
         if msg["dry_run"]:
             connection.send_result(
                 msg["id"],
@@ -499,7 +486,7 @@ async def ws_sessions_merge(
             return
         _send_operation_error(connection, msg["id"], err)
         return
-    except session_manager.SessionOperationError as err:
+    except corrections.SessionOperationError as err:
         _send_operation_error(connection, msg["id"], err)
         return
     if not msg["dry_run"]:

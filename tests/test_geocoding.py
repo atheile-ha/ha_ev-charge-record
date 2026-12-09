@@ -1,4 +1,4 @@
-"""Tests for the reverse geocoding lookup and its rate limit (7.7)."""
+"""Tests for the reverse geocoding lookup and its rate limit."""
 
 from __future__ import annotations
 

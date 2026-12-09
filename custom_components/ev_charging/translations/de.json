@@ -79,6 +79,7 @@
     "error": {
       "update_interval_out_of_range": "Das Veröffentlichungsintervall muss zwischen 15 und 300 Sekunden liegen.",
       "geocoding_contact_required": "Solange Geocoding aktiv ist, ist eine Kontaktangabe erforderlich.",
+      "geocoding_url_invalid": "Eine http- oder https-Adresse angeben.",
       "estimate_uncertain_threshold_out_of_range": "Muss größer als 0 und höchstens 100 sein.",
       "grid_source_conflict": "Netzsaldo und Netzbezug/Netzeinspeisung sind Alternativen; nur eines davon angeben.",
       "price_source_conflict": "Entweder eine Entität oder einen festen Wert angeben, nicht beides.",
@@ -812,6 +813,17 @@
     }
   },
   "exceptions": {
+    "session_not_found": { "message": "Kein Ladevorgang mit der ID {session_id}." },
+    "session_operation_failed": { "message": "Die Änderung konnte nicht übernommen werden." },
+    "location_conflict_not_set": { "message": "Die Markierung des Ladeortkonflikts lässt sich nur bei einem Ladevorgang entfernen, der sie trägt." },
+    "charge_type_not_correctable": { "message": "Die Ladeart lässt sich nur bei einem Ladevorgang korrigieren, dessen Ladeart heuristisch bestimmt wurde." },
+    "plug_end_already_set": { "message": "Das Ende des Ladevorgangs ist bereits gesetzt." },
+    "plug_end_before_start": { "message": "Das Ende muss nach dem Beginn liegen." },
+    "plug_start_unreadable": { "message": "Der Beginn des Ladevorgangs {session_id} ist nicht lesbar." },
+    "vehicle_unknown": { "message": "Kein Fahrzeug mit der ID {vehicle_id}." },
+    "delete_all_confirm_required": { "message": "delete_all_data verlangt confirm: true. Das Löschen kann nicht rückgängig gemacht werden." },
+    "geocoding_disabled": { "message": "Geocoding ist ausgeschaltet oder hat keine Kontaktangabe." },
+    "session_no_coordinates": { "message": "Der Ladevorgang {session_id} hat keine Koordinaten für die Adressermittlung." },
     "merge_confirm_required": { "message": "merge_sessions verlangt confirm: true. Das Zusammenführen kann nicht rückgängig gemacht werden." },
     "merge_session_not_found": { "message": "Kein Ladevorgang mit der ID {session_id}." },
     "merge_too_few_sessions": { "message": "Mindestens zwei Ladevorgänge auswählen." },

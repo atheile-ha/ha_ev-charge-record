@@ -94,7 +94,7 @@ Further sensors are created but disabled by default.
 - All charging data is stored locally in Home Assistant and is part of the backup.
 - When the integration is removed, the charging data is kept. To delete it completely, call `ev_charging.delete_all_data` first.
 - Vehicle identification number, card identifiers, addresses and coordinates appear in no entity.
-- The integration keeps a log of its events and decisions for the last 90 days. It is included in the diagnostics download of the integration (Settings → Devices & services → EV Charging → Download diagnostics). Vehicle identification number, card labels, addresses and coordinates are removed from it, and card identifiers are shortened to their last four characters.
+- The integration keeps a log of its events and decisions for the last 90 days. It is included in the diagnostics download of the integration (Settings → Devices & services → EV Charging → Download diagnostics). Vehicle identification number, card labels, addresses, coordinates and the geocoding contact are removed from it, and card identifiers are shortened to their last four characters.
 - For the address of charging sessions on the road, coordinates are sent to a geocoding service. This can be switched off.
 
 ## License

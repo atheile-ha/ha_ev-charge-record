@@ -79,6 +79,7 @@
     "error": {
       "update_interval_out_of_range": "Update interval must be between 15 and 300 seconds.",
       "geocoding_contact_required": "A contact is required while geocoding is enabled.",
+      "geocoding_url_invalid": "Enter an http or https address.",
       "estimate_uncertain_threshold_out_of_range": "Must be greater than 0 and at most 100.",
       "grid_source_conflict": "Grid power and grid import/export are alternatives; set only one.",
       "price_source_conflict": "Choose either an entity or a fixed value, not both.",
@@ -809,6 +810,17 @@
     }
   },
   "exceptions": {
+    "session_not_found": { "message": "No session with id {session_id}." },
+    "session_operation_failed": { "message": "The change could not be applied." },
+    "location_conflict_not_set": { "message": "The location conflict mark can only be removed from a session that carries it." },
+    "charge_type_not_correctable": { "message": "The charge type can only be corrected for a session whose charge type was determined heuristically." },
+    "plug_end_already_set": { "message": "The end of the session is already set." },
+    "plug_end_before_start": { "message": "The end must be after the start." },
+    "plug_start_unreadable": { "message": "The start of session {session_id} cannot be read." },
+    "vehicle_unknown": { "message": "No vehicle with id {vehicle_id}." },
+    "delete_all_confirm_required": { "message": "delete_all_data requires confirm: true. Deleting cannot be undone." },
+    "geocoding_disabled": { "message": "Geocoding is switched off or has no contact." },
+    "session_no_coordinates": { "message": "Session {session_id} has no coordinates to look up." },
     "merge_confirm_required": { "message": "merge_sessions requires confirm: true. Merging cannot be undone." },
     "merge_session_not_found": { "message": "No session with id {session_id}." },
     "merge_too_few_sessions": { "message": "Select at least two sessions." },

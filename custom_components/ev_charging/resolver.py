@@ -68,7 +68,7 @@ async def async_get_mapping(
 
 
 def build_role(hass: HomeAssistant, entity_id: str | None) -> EntityRole | None:
-    """Build a role from a freshly selected entity_id (5.1, 5.2, 4.8).
+    """Build a role from a freshly selected entity_id.
 
     Captures the registry entry id, when one exists, and the entity's
     current unit_of_measurement.
@@ -88,8 +88,8 @@ def build_role(hass: HomeAssistant, entity_id: str | None) -> EntityRole | None:
 def resolve_entity_id(hass: HomeAssistant, role: EntityRole | None) -> str | None:
     """Return a role's current entity_id.
 
-    Prefers the registry entry id (E15). Falls back to the stored entity_id
-    for entities without a registry entry (4.8). Returns None if a registry
+    Prefers the registry entry id. Falls back to the stored entity_id
+    for entities without a registry entry. Returns None if a registry
     entry id is stored but the entry no longer exists.
     """
     if role is None:
@@ -112,7 +112,7 @@ def resolve_current_unit(hass: HomeAssistant, role: EntityRole | None) -> str | 
 
 
 def unit_changed(role: EntityRole | None, current_unit: str | None) -> bool:
-    """Return whether current_unit differs from the unit recorded at assignment (I13)."""
+    """Return whether current_unit differs from the unit recorded at assignment."""
     if role is None or role.unit is None:
         return False
     return current_unit != role.unit
@@ -153,7 +153,7 @@ def classify_state(raw_state: str, mapping: dict[str, str], *, default: str) -> 
 
 
 def classify_charge_state(raw_state: str, mapping: dict[str, str]) -> tuple[str, bool]:
-    """Classify a vehicle's raw charge state into one of the four classes (I15)."""
+    """Classify a vehicle's raw charge state into one of the four classes."""
     return classify_state(raw_state, mapping, default=CHARGE_STATE_DEFAULT)
 
 
@@ -167,7 +167,7 @@ def classify_plug_state(raw_state: str, mapping: dict[str, str]) -> tuple[str, b
 
 
 def classify_error_state(raw_state: str, mapping: dict[str, str]) -> tuple[str, bool]:
-    """Classify a raw error-role state value. An unmapped value is never an error (E29)."""
+    """Classify a raw error-role state value. An unmapped value is never an error."""
     return classify_state(raw_state, mapping, default=ERROR_CLASS_OK)
 
 
@@ -232,7 +232,7 @@ def async_track_role_registry(
     *,
     on_removed: Callable[[], None],
 ) -> Callable[[], None] | None:
-    """Track entity registry changes for a role backed by a registry entry (4.8).
+    """Track entity registry changes for a role backed by a registry entry.
 
     Reacts to removal by calling on_removed and logs a rename at INFO level,
     re-subscribing under the new entity_id. Returns None, calling on_removed
@@ -279,7 +279,7 @@ async def async_integration_meets_min_version(
 ) -> bool | None:
     """Return whether an installed integration is at least min_version.
 
-    Returns None if the integration is not installed at all (4.7, O20).
+    Returns None if the integration is not installed at all.
     """
     try:
         integration = await async_get_integration(hass, domain)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlparse
 
 import voluptuous as vol
 from homeassistant.config_entries import (
@@ -36,6 +37,8 @@ from .const import (
     CARD_TYPE_RFID,
     CONF_VEHICLE_SEQUENCE,
     CONF_WALLBOX_SEQUENCE,
+    CONFIG_ENTRY_MINOR_VERSION,
+    CONFIG_ENTRY_VERSION,
     COST_MODE_DYNAMIC,
     COST_MODES,
     CURRENT_TYPE_AC,
@@ -100,7 +103,7 @@ async def _async_selector_translations(hass: HomeAssistant) -> dict[str, str]:
 async def _async_device_choices(
     hass: HomeAssistant, *, kind: str, current_mapping_id: str | None
 ) -> tuple[list[SelectOptionDict], list[str]]:
-    """Return selectable device options for kind, plus texts for excluded devices (O19, O20).
+    """Return selectable device options for kind, plus texts for excluded devices.
 
     A device is offered when its source integration is installed and at
     least min_version, or when it is the subentry's already-chosen device:
@@ -238,11 +241,17 @@ async def _async_notify_target_options(
     return options
 
 
+def _is_http_url(value: str) -> bool:
+    """Whether value is an http or https URL with a host."""
+    parsed = urlparse(value.strip())
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
 class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for ev_charging."""
 
-    VERSION = 7
-    MINOR_VERSION = 1
+    VERSION = CONFIG_ENTRY_VERSION
+    MINOR_VERSION = CONFIG_ENTRY_MINOR_VERSION
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Confirm the setup. Global settings start at their defaults."""
@@ -318,6 +327,8 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["update_interval_s"] = "update_interval_out_of_range"
         if user_input["geocoding_enabled"] and not user_input.get("geocoding_contact"):
             errors["geocoding_contact"] = "geocoding_contact_required"
+        if user_input["geocoding_enabled"] and not _is_http_url(user_input["geocoding_url"]):
+            errors["geocoding_url"] = "geocoding_url_invalid"
         if not (0 < user_input["estimate_uncertain_threshold_pct"] <= 100):
             errors["estimate_uncertain_threshold_pct"] = "estimate_uncertain_threshold_out_of_range"
         if user_input.get("grid_power") and (
@@ -443,9 +454,9 @@ class WallboxSubentryFlow(ConfigSubentryFlow):
     async def _async_device_step(
         self, user_input: dict[str, Any] | None, *, subentry: ConfigSubentry | None
     ) -> SubentryFlowResult:
-        """Device choice (O19): always the first step, mandatory for a wallbox.
+        """Device choice: always the first step, mandatory for a wallbox.
 
-        plug_state is always mandatory (5.1), so a wallbox always needs a
+        plug_state is always mandatory, so a wallbox always needs a
         mapping to classify it.
         """
         step_id = "reconfigure" if subentry else "user"
@@ -720,9 +731,9 @@ class VehicleSubentryFlow(ConfigSubentryFlow):
     async def _async_device_step(
         self, user_input: dict[str, Any] | None, *, subentry: ConfigSubentry | None
     ) -> SubentryFlowResult:
-        """Device choice (O19): always the first step, optional for a vehicle.
+        """Device choice: always the first step, optional for a vehicle.
 
-        charge_state and charge_type are optional roles (5.2); a guest
+        charge_state and charge_type are optional roles; a guest
         vehicle or one tracked only via soc/odometer/location needs no
         device at all, selected explicitly as NO_VEHICLE_INTEGRATION rather
         than left blank. Becomes mandatory only once one of those roles is

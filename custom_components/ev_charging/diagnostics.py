@@ -14,9 +14,20 @@ from . import efficiency, journal
 from .store import RuntimeStore
 
 # Personal fields. In the subentry of a vehicle a card holds its id and its
-# label under uid and label.
+# label under uid and label; the geocoding contact is sent to the geocoding
+# service and is usually an e-mail address.
 TO_REDACT = frozenset(
-    {"vin", "card_uid", "card_label", "address", "latitude", "longitude", "uid", "label"}
+    {
+        "vin",
+        "card_uid",
+        "card_label",
+        "address",
+        "latitude",
+        "longitude",
+        "uid",
+        "label",
+        "geocoding_contact",
+    }
 )
 # Card ids in the journal are already shortened to their last characters and stay visible.
 JOURNAL_TO_REDACT = TO_REDACT - {"card_uid"}

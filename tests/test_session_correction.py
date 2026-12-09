@@ -1,5 +1,5 @@
 """Tests for update_session, delete_session, close_followup, correct_vehicle and
-create_session (7.8, 10, 13, 15), and the recorder lookup they share with the
+create_session, and the recorder lookup they share with the
 late vehicle resolution."""
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from custom_components.ev_charging import session_manager
+from custom_components.ev_charging import corrections
 from custom_components.ev_charging.const import (
     DOMAIN,
     SUBENTRY_TYPE_VEHICLE,
@@ -144,13 +144,13 @@ def _add_wallbox(hass: HomeAssistant, wallbox: Wallbox) -> None:
 
 
 def test_parse_offset_datetime_rejects_a_naive_timestamp() -> None:
-    """6.4: a stored or accepted timestamp always carries a UTC offset."""
+    """A stored or accepted timestamp always carries a UTC offset."""
     with pytest.raises(ValueError):
-        session_manager.parse_offset_datetime("2026-06-01T10:00:00")
+        corrections.parse_offset_datetime("2026-06-01T10:00:00")
 
 
 def test_parse_offset_datetime_accepts_an_offset() -> None:
-    parsed = session_manager.parse_offset_datetime("2026-06-01T10:00:00+02:00")
+    parsed = corrections.parse_offset_datetime("2026-06-01T10:00:00+02:00")
     assert parsed.tzinfo is not None
 
 
@@ -158,14 +158,14 @@ def test_parse_offset_datetime_accepts_an_offset() -> None:
 
 
 async def test_update_session_rejects_an_unknown_id(hass: HomeAssistant) -> None:
-    with pytest.raises(session_manager.SessionNotFoundError):
-        await session_manager.async_update_session(hass, "does-not-exist", {"note": "x"})
+    with pytest.raises(corrections.SessionNotFoundError):
+        await corrections.async_update_session(hass, "does-not-exist", {"note": "x"})
 
 
 async def test_update_session_fills_a_missing_field_and_closes_the_followup(
     hass: HomeAssistant,
 ) -> None:
-    """Supplying the only missing field ends the followup without a separate call (10)."""
+    """Supplying the only missing field ends the followup without a separate call."""
     await _store_year(
         hass,
         2026,
@@ -181,7 +181,7 @@ async def test_update_session_fills_a_missing_field_and_closes_the_followup(
         ],
     )
 
-    updated = await session_manager.async_update_session(hass, SESSION_ID, {"soc_end": 80})
+    updated = await corrections.async_update_session(hass, SESSION_ID, {"soc_end": 80})
 
     assert updated.soc_end == 80
     assert updated.energy_raw_kwh == pytest.approx(34.0)
@@ -212,7 +212,7 @@ async def test_update_session_closes_an_open_field_that_now_holds_a_value(
         ],
     )
 
-    updated = await session_manager.async_update_session(hass, SESSION_ID, {"soc_start": 54})
+    updated = await corrections.async_update_session(hass, SESSION_ID, {"soc_start": 54})
 
     assert updated.energy_raw_kwh == pytest.approx(20.4)
     assert updated.open_fields == ()
@@ -257,9 +257,9 @@ async def test_update_session_estimates_energy_only_without_a_measurement(
         ],
     )
 
-    home = await session_manager.async_update_session(hass, SESSION_ID, {"soc_start": 54})
-    created = await session_manager.async_update_session(hass, external_new, {"soc_start": 54})
-    kept = await session_manager.async_update_session(hass, external_kept, {"soc_start": 54})
+    home = await corrections.async_update_session(hass, SESSION_ID, {"soc_start": 54})
+    created = await corrections.async_update_session(hass, external_new, {"soc_start": 54})
+    kept = await corrections.async_update_session(hass, external_kept, {"soc_start": 54})
 
     assert home.energy_raw_kwh == pytest.approx(20.4)
     assert home.energy_estimated_kwh is None
@@ -274,7 +274,7 @@ async def test_update_session_estimates_energy_only_without_a_measurement(
 
 
 async def test_update_session_never_touches_the_measured_energy_fields(hass: HomeAssistant) -> None:
-    """I2: the measured and vehicle-reported energy fields are never overwritten."""
+    """The measured and vehicle-reported energy fields are never overwritten."""
     await _store_year(
         hass,
         2026,
@@ -290,7 +290,7 @@ async def test_update_session_never_touches_the_measured_energy_fields(hass: Hom
         ],
     )
 
-    updated = await session_manager.async_update_session(
+    updated = await corrections.async_update_session(
         hass, SESSION_ID, {"soc_end": 90, "energy_billed_kwh": 36.0}
     )
 
@@ -302,11 +302,11 @@ async def test_update_session_never_touches_the_measured_energy_fields(hass: Hom
 
 
 async def test_update_session_rejects_charge_type_unless_heuristic(hass: HomeAssistant) -> None:
-    """5.5: charge_type is only correctable when it was determined heuristically."""
+    """charge_type is only correctable when it was determined heuristically."""
     await _store_year(hass, 2026, [_session(charge_type="ac", charge_type_source="wallbox_config")])
 
-    with pytest.raises(session_manager.SessionValidationError):
-        await session_manager.async_update_session(hass, SESSION_ID, {"charge_type": "dc"})
+    with pytest.raises(corrections.SessionValidationError):
+        await corrections.async_update_session(hass, SESSION_ID, {"charge_type": "dc"})
 
 
 async def test_update_session_accepts_charge_type_for_a_heuristic_session(
@@ -314,7 +314,7 @@ async def test_update_session_accepts_charge_type_for_a_heuristic_session(
 ) -> None:
     await _store_year(hass, 2026, [_session(charge_type="ac", charge_type_source="heuristic")])
 
-    updated = await session_manager.async_update_session(hass, SESSION_ID, {"charge_type": "dc"})
+    updated = await corrections.async_update_session(hass, SESSION_ID, {"charge_type": "dc"})
 
     assert updated.charge_type == "dc"
 
@@ -323,9 +323,7 @@ async def test_update_session_removes_a_location_conflict(hass: HomeAssistant) -
     """The mark can be removed by hand; the change is recorded as a modified field."""
     await _store_year(hass, 2026, [_session(location_conflict=True)])
 
-    updated = await session_manager.async_update_session(
-        hass, SESSION_ID, {"location_conflict": False}
-    )
+    updated = await corrections.async_update_session(hass, SESSION_ID, {"location_conflict": False})
 
     assert updated.location_conflict is False
     assert "location_conflict" in updated.modified_fields
@@ -336,17 +334,17 @@ async def test_update_session_never_sets_a_location_conflict(hass: HomeAssistant
     """Only false is accepted, and only for a session that carries the mark."""
     await _store_year(hass, 2026, [_session(location_conflict=False)])
 
-    with pytest.raises(session_manager.SessionValidationError):
-        await session_manager.async_update_session(hass, SESSION_ID, {"location_conflict": False})
-    with pytest.raises(session_manager.SessionValidationError):
-        await session_manager.async_update_session(hass, SESSION_ID, {"location_conflict": True})
+    with pytest.raises(corrections.SessionValidationError):
+        await corrections.async_update_session(hass, SESSION_ID, {"location_conflict": False})
+    with pytest.raises(corrections.SessionValidationError):
+        await corrections.async_update_session(hass, SESSION_ID, {"location_conflict": True})
 
 
 async def test_update_session_rejects_plug_end_once_it_is_already_set(hass: HomeAssistant) -> None:
     await _store_year(hass, 2026, [_session(plug_end="2026-06-01T12:00:00+02:00")])
 
-    with pytest.raises(session_manager.SessionValidationError):
-        await session_manager.async_update_session(
+    with pytest.raises(corrections.SessionValidationError):
+        await corrections.async_update_session(
             hass, SESSION_ID, {"plug_end": dt_util.parse_datetime("2026-06-01T13:00:00+02:00")}
         )
 
@@ -355,7 +353,7 @@ async def test_update_session_accepts_plug_end_while_it_is_open(hass: HomeAssist
     """A filled plug_end is stored as an ISO string and its duration is derived."""
     await _store_year(hass, 2026, [_session(plug_end=None)])
 
-    updated = await session_manager.async_update_session(
+    updated = await corrections.async_update_session(
         hass, SESSION_ID, {"plug_end": dt_util.parse_datetime("2026-06-01T12:00:00+02:00")}
     )
 
@@ -366,14 +364,14 @@ async def test_update_session_accepts_plug_end_while_it_is_open(hass: HomeAssist
 
 
 async def test_update_session_leaves_a_flagged_status_alone(hass: HomeAssistant) -> None:
-    """A session flagged for another reason stays flagged even once complete (12.3)."""
+    """A session flagged for another reason stays flagged even once complete."""
     await _store_year(
         hass,
         2026,
         [_session(status="flagged", open_fields=("cost",), soc_start=40, soc_end=80)],
     )
 
-    updated = await session_manager.async_update_session(hass, SESSION_ID, {"cost": 5.0})
+    updated = await corrections.async_update_session(hass, SESSION_ID, {"cost": 5.0})
 
     assert updated.cost == 5.0
     assert updated.open_fields == ()
@@ -384,8 +382,8 @@ async def test_update_session_leaves_a_flagged_status_alone(hass: HomeAssistant)
 
 
 async def test_delete_session_rejects_an_unknown_id(hass: HomeAssistant) -> None:
-    with pytest.raises(session_manager.SessionNotFoundError):
-        await session_manager.async_delete_session(hass, "does-not-exist")
+    with pytest.raises(corrections.SessionNotFoundError):
+        await corrections.async_delete_session(hass, "does-not-exist")
 
 
 async def test_delete_session_removes_only_the_named_session(hass: HomeAssistant) -> None:
@@ -393,7 +391,7 @@ async def test_delete_session_removes_only_the_named_session(hass: HomeAssistant
         hass, 2026, [_session(id=SESSION_ID), _session(id="2026-07-01T10:00:00_v001")]
     )
 
-    await session_manager.async_delete_session(hass, SESSION_ID)
+    await corrections.async_delete_session(hass, SESSION_ID)
 
     remaining = await SessionYearStore(hass, 2026).async_load()
     assert [s.id for s in remaining] == ["2026-07-01T10:00:00_v001"]
@@ -407,7 +405,7 @@ async def test_close_followup_clears_open_fields_and_completes(hass: HomeAssista
         hass, 2026, [_session(status="followup_open", open_fields=("soc_start", "cost"))]
     )
 
-    updated = await session_manager.async_close_followup(hass, SESSION_ID)
+    updated = await corrections.async_close_followup(hass, SESSION_ID)
 
     assert updated.open_fields == ()
     assert updated.status == "complete"
@@ -417,7 +415,7 @@ async def test_close_followup_keeps_a_flagged_session_flagged(hass: HomeAssistan
     """A session flagged for a data-quality reason stays flagged after its gaps are accepted."""
     await _store_year(hass, 2026, [_session(status="flagged", open_fields=("odometer_km",))])
 
-    updated = await session_manager.async_close_followup(hass, SESSION_ID)
+    updated = await corrections.async_close_followup(hass, SESSION_ID)
 
     assert updated.open_fields == ()
     assert updated.status == "flagged"
@@ -429,14 +427,14 @@ async def test_close_followup_keeps_a_flagged_session_flagged(hass: HomeAssistan
 async def test_correct_vehicle_rejects_an_unknown_vehicle(hass: HomeAssistant) -> None:
     await _store_year(hass, 2026, [_session()])
 
-    with pytest.raises(session_manager.SessionValidationError):
-        await session_manager.async_correct_vehicle(hass, SESSION_ID, "does-not-exist")
+    with pytest.raises(corrections.SessionValidationError):
+        await corrections.async_correct_vehicle(hass, SESSION_ID, "does-not-exist")
 
 
 async def test_correct_vehicle_reassigns_and_keeps_energy_cost_and_phases(
     hass: HomeAssistant,
 ) -> None:
-    """7.8: energy, cost and phases are kept; the card stays as actually read."""
+    """Energy, cost and phases are kept; the card stays as actually read."""
     _add_vehicle(hass, Vehicle(id="v002", name="EQB", capacity_kwh=70.5))
     await _store_year(
         hass,
@@ -456,7 +454,7 @@ async def test_correct_vehicle_reassigns_and_keeps_energy_cost_and_phases(
         ],
     )
 
-    updated = await session_manager.async_correct_vehicle(hass, SESSION_ID, "v002")
+    updated = await corrections.async_correct_vehicle(hass, SESSION_ID, "v002")
 
     assert updated.vehicle_id == "v002"
     assert updated.vehicle_name == "EQB"
@@ -473,7 +471,7 @@ async def test_correct_vehicle_reassigns_and_keeps_energy_cost_and_phases(
 async def test_correct_vehicle_resolves_a_previously_unassigned_session(
     hass: HomeAssistant,
 ) -> None:
-    """7.8: the same path resolves an unresolved session; no second mechanism exists."""
+    """The same path resolves an unresolved session; no second mechanism exists."""
     _add_vehicle(hass, Vehicle(id="v002", name="EQB", capacity_kwh=70.5))
     await _store_year(
         hass,
@@ -490,7 +488,7 @@ async def test_correct_vehicle_resolves_a_previously_unassigned_session(
         ],
     )
 
-    updated = await session_manager.async_correct_vehicle(
+    updated = await corrections.async_correct_vehicle(
         hass, "2026-06-01T10:00:00_unresolved", "v002"
     )
 
@@ -501,7 +499,7 @@ async def test_correct_vehicle_resolves_a_previously_unassigned_session(
 async def test_correct_vehicle_leaves_unresolvable_start_values_open(
     hass: HomeAssistant,
 ) -> None:
-    """Without a recorder answer, soc_start and odometer_km go to open_fields (7.8)."""
+    """Without a recorder answer, soc_start and odometer_km go to open_fields."""
     _add_vehicle(
         hass,
         Vehicle(
@@ -514,7 +512,7 @@ async def test_correct_vehicle_leaves_unresolvable_start_values_open(
     )
     await _store_year(hass, 2026, [_session()])
 
-    updated = await session_manager.async_correct_vehicle(hass, SESSION_ID, "v002")
+    updated = await corrections.async_correct_vehicle(hass, SESSION_ID, "v002")
 
     assert updated.soc_start is None
     assert updated.odometer_km is None
@@ -524,7 +522,7 @@ async def test_correct_vehicle_leaves_unresolvable_start_values_open(
 
 
 async def test_correct_vehicle_reads_start_values_from_the_recorder(hass: HomeAssistant) -> None:
-    """7.8: soc_start and odometer_km are re-read from the new vehicle's history."""
+    """soc_start and odometer_km are re-read from the new vehicle's history."""
     _add_vehicle(
         hass,
         Vehicle(
@@ -538,11 +536,11 @@ async def test_correct_vehicle_reads_start_values_from_the_recorder(hass: HomeAs
     await _store_year(hass, 2026, [_session(soc_end=90.0)])
 
     with _mock_history({"sensor.eqb_soc": ("55", "%"), "sensor.eqb_odometer": ("12345", "km")}):
-        updated = await session_manager.async_correct_vehicle(hass, SESSION_ID, "v002")
+        updated = await corrections.async_correct_vehicle(hass, SESSION_ID, "v002")
 
     assert updated.soc_start == pytest.approx(55.0)
     assert updated.odometer_km == pytest.approx(12345.0)
-    assert updated.soc_end == 90.0  # not re-determined, per 7.8's correction table
+    assert updated.soc_end == 90.0  # not re-determined by a vehicle correction
     assert updated.status == "complete"
     assert updated.energy_raw_kwh == pytest.approx(24.675)
     assert updated.energy_estimated_kwh is None
@@ -569,7 +567,7 @@ async def test_correct_vehicle_updates_the_estimate_of_a_session_without_measure
     )
 
     with _mock_history({"sensor.eqb_soc": ("55", "%")}):
-        updated = await session_manager.async_correct_vehicle(hass, SESSION_ID, "v002")
+        updated = await corrections.async_correct_vehicle(hass, SESSION_ID, "v002")
 
     assert updated.energy_estimated_kwh == pytest.approx(24.675)
     assert updated.energy_kwh == pytest.approx(24.675)
@@ -595,7 +593,7 @@ async def test_correct_vehicle_never_raises_when_the_recorder_is_unavailable(
         "custom_components.ev_charging.session_manager.history.state_changes_during_period",
         side_effect=KeyError("recorder_instance"),
     ):
-        updated = await session_manager.async_correct_vehicle(hass, SESSION_ID, "v002")
+        updated = await corrections.async_correct_vehicle(hass, SESSION_ID, "v002")
 
     assert updated.soc_start is None
     assert updated.odometer_km is None
@@ -610,7 +608,7 @@ async def test_correct_vehicle_never_raises_when_the_recorder_is_unavailable(
 async def test_a_late_resolved_session_gets_its_start_values_from_the_recorder(
     hass: HomeAssistant, freezer: Any
 ) -> None:
-    """7.8: the automatic late resolution (Etappe 6/7) now uses the recorder too."""
+    """The automatic late resolution uses the recorder too."""
     await hass.config.async_set_time_zone("Europe/Berlin")
     await _setup_manager(hass, vehicles=(_glb(), _eqb()))
 
@@ -638,8 +636,8 @@ async def test_a_late_resolved_session_gets_its_start_values_from_the_recorder(
 
 
 async def test_create_session_requires_a_complete_period(hass: HomeAssistant) -> None:
-    with pytest.raises(session_manager.SessionValidationError):
-        await session_manager.async_create_session(
+    with pytest.raises(corrections.SessionValidationError):
+        await corrections.async_create_session(
             hass,
             {
                 "location": "external",
@@ -650,8 +648,8 @@ async def test_create_session_requires_a_complete_period(hass: HomeAssistant) ->
 
 
 async def test_create_session_rejects_an_unknown_vehicle(hass: HomeAssistant) -> None:
-    with pytest.raises(session_manager.SessionValidationError):
-        await session_manager.async_create_session(
+    with pytest.raises(corrections.SessionValidationError):
+        await corrections.async_create_session(
             hass,
             {
                 "location": "external",
@@ -665,8 +663,8 @@ async def test_create_session_rejects_an_unknown_vehicle(hass: HomeAssistant) ->
 async def test_create_session_with_only_the_required_fields_is_followup_open(
     hass: HomeAssistant,
 ) -> None:
-    """A minimal manual entry is stored, but marked as still needing values (13, 16)."""
-    created = await session_manager.async_create_session(
+    """A minimal manual entry is stored, but marked as still needing values."""
+    created = await corrections.async_create_session(
         hass,
         {
             "location": "external",
@@ -690,7 +688,7 @@ async def test_create_session_with_full_fields_is_complete_and_manual(
 ) -> None:
     _add_vehicle(hass, Vehicle(id="v001", name="GLB", capacity_kwh=85.0))
 
-    created = await session_manager.async_create_session(
+    created = await corrections.async_create_session(
         hass,
         {
             "location": "external",
@@ -716,10 +714,10 @@ async def test_create_session_with_full_fields_is_complete_and_manual(
 async def test_create_session_prefers_the_billed_energy_over_the_soc_estimate(
     hass: HomeAssistant,
 ) -> None:
-    """8.4: energy_billed_kwh outranks the ΔSOC estimate when both are given."""
+    """energy_billed_kwh outranks the ΔSOC estimate when both are given."""
     _add_vehicle(hass, Vehicle(id="v001", name="GLB", capacity_kwh=85.0))
 
-    created = await session_manager.async_create_session(
+    created = await corrections.async_create_session(
         hass,
         {
             "location": "external",
@@ -740,10 +738,10 @@ async def test_create_session_prefers_the_billed_energy_over_the_soc_estimate(
 async def test_create_session_at_home_defaults_the_charge_type_from_the_wallbox(
     hass: HomeAssistant,
 ) -> None:
-    """Mirrors the legacy import (16): a home session without charge_type takes the wallbox's."""
+    """Mirrors the legacy import: a home session without charge_type takes the wallbox's."""
     _add_wallbox(hass, Wallbox(id="wb001", name="Carport", current_type="ac", max_power_kw=11.0))
 
-    created = await session_manager.async_create_session(
+    created = await corrections.async_create_session(
         hass,
         {
             "location": "home",
@@ -760,9 +758,9 @@ async def test_create_session_at_home_defaults_the_charge_type_from_the_wallbox(
 async def test_create_session_assigns_the_year_of_the_local_plug_start(
     hass: HomeAssistant,
 ) -> None:
-    """I10: the year store follows plug_start in local time, not UTC."""
+    """The year store follows plug_start in local time, not UTC."""
     await hass.config.async_set_time_zone("Europe/Berlin")
-    created = await session_manager.async_create_session(
+    created = await corrections.async_create_session(
         hass,
         {
             "location": "external",
@@ -775,3 +773,42 @@ async def test_create_session_assigns_the_year_of_the_local_plug_start(
     await _touch_year_file(hass, 2027)
     stored_2027 = await SessionYearStore(hass, 2027).async_load()
     assert [s.id for s in stored_2027] == [created.id]
+
+
+async def test_create_session_returns_the_id_it_was_stored_under(hass: HomeAssistant) -> None:
+    """A second session with the same start and vehicle is returned with its suffixed id."""
+    _add_vehicle(hass, Vehicle(id="v001", name="GLB", capacity_kwh=85.0))
+    fields = {
+        "location": "external",
+        "plug_start": dt_util.parse_datetime("2026-06-01T10:00:00+02:00"),
+        "plug_end": dt_util.parse_datetime("2026-06-01T12:00:00+02:00"),
+        "vehicle_id": "v001",
+    }
+
+    first = await corrections.async_create_session(hass, dict(fields))
+    second = await corrections.async_create_session(hass, dict(fields))
+
+    assert second.id == f"{first.id}_2"
+    stored = await SessionYearStore(hass, 2026).async_load()
+    assert [session.id for session in stored] == [first.id, second.id]
+
+
+async def test_a_rejected_correction_names_its_translation(hass: HomeAssistant) -> None:
+    """The errors carry a translation key and the placeholders it needs."""
+    with pytest.raises(corrections.SessionNotFoundError) as not_found:
+        await corrections.async_update_session(hass, "missing", {"note": "x"})
+    assert not_found.value.translation_key == "session_not_found"
+    assert not_found.value.translation_placeholders == {"session_id": "missing"}
+
+    with pytest.raises(corrections.SessionValidationError) as unknown:
+        await corrections.async_create_session(
+            hass,
+            {
+                "location": "external",
+                "plug_start": dt_util.parse_datetime("2026-06-01T10:00:00+02:00"),
+                "plug_end": dt_util.parse_datetime("2026-06-01T12:00:00+02:00"),
+                "vehicle_id": "does-not-exist",
+            },
+        )
+    assert unknown.value.translation_key == "vehicle_unknown"
+    assert unknown.value.translation_placeholders == {"vehicle_id": "does-not-exist"}

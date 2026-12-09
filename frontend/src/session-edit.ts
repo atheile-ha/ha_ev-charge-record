@@ -3,8 +3,8 @@ import type { SessionUpdate } from "./api";
 import type { Translate } from "./i18n";
 import type { ChargeType, Session, Vehicle } from "./types";
 
-// The fields update_session may change (10, 13, 15). vehicle_id is not among
-// them: it runs exclusively through correct_vehicle (7.8), rendered
+// The fields update_session may change. vehicle_id is not among
+// them: it runs exclusively through correct_vehicle, rendered
 // separately by renderVehicleSelect.
 export type EditFieldName =
   | "soc_start"
@@ -39,7 +39,7 @@ const CORRECTION_FIELDS: EditFieldName[] = [
 
 // Which edit fields can fill a given open_fields entry. energy_kwh has no
 // field of its own: it is derived from energy_billed_kwh or from soc_start
-// and soc_end together (8.4).
+// and soc_end together.
 const OPEN_FIELD_TO_EDIT_FIELDS: Partial<Record<string, EditFieldName[]>> = {
   soc_start: ["soc_start"],
   soc_end: ["soc_end"],

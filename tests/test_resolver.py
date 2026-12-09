@@ -15,7 +15,7 @@ from homeassistant.helpers import issue_registry as ir
 
 
 def test_unmapped_charge_state_defaults_to_connected_idle() -> None:
-    """A vehicle charge state outside the mapping never becomes disconnected (I15)."""
+    """A vehicle charge state outside the mapping never becomes disconnected."""
     klass, mapped = resolver.classify_charge_state("some_new_code", {"0": CHARGE_STATE_CHARGING})
 
     assert klass == CHARGE_STATE_CONNECTED_IDLE
@@ -39,7 +39,7 @@ def test_unmapped_plug_state_stays_connected() -> None:
 
 
 def test_unmapped_error_state_is_never_an_error() -> None:
-    """An unrecognized error-role state value is never treated as an error (E29)."""
+    """An unrecognized error-role state value is never treated as an error."""
     klass, mapped = resolver.classify_error_state("unexpected", {"4": ERROR_CLASS_ERROR})
 
     assert klass == ERROR_CLASS_OK
@@ -59,7 +59,7 @@ def test_normalize_power_kw_converts_known_units() -> None:
 
 
 def test_normalize_power_kw_rejects_unknown_unit() -> None:
-    """An unrecognized unit is never guessed at (5.3)."""
+    """An unrecognized unit is never guessed at."""
     assert resolver.normalize_power_kw(11, "hp") is None
 
 
@@ -74,7 +74,7 @@ def test_normalize_distance_km_converts_known_units() -> None:
 
 
 def test_unit_changed_detects_a_mismatch() -> None:
-    """A live unit different from the one recorded at assignment is flagged (I13)."""
+    """A live unit different from the one recorded at assignment is flagged."""
     role = EntityRole(entity_id="sensor.x", unit="kW")
 
     assert resolver.unit_changed(role, "W") is True
@@ -100,7 +100,7 @@ async def test_resolve_entity_id_prefers_registry_entry(hass: HomeAssistant) -> 
 async def test_resolve_entity_id_falls_back_without_a_registry_entry(
     hass: HomeAssistant,
 ) -> None:
-    """A role without a registry entry resolves via the stored entity_id (4.8)."""
+    """A role without a registry entry resolves via the stored entity_id."""
     role = EntityRole(entity_id="sensor.no_registry")
 
     assert resolver.resolve_entity_id(hass, role) == "sensor.no_registry"
@@ -116,7 +116,7 @@ async def test_resolve_entity_id_returns_none_for_a_removed_registry_entry(
 
 
 async def test_build_role_captures_registry_entry_and_unit(hass: HomeAssistant) -> None:
-    """build_role captures the registry entry id and the current unit (4.8, 5.3)."""
+    """build_role captures the registry entry id and the current unit."""
     registry = er.async_get(hass)
     entity_entry = registry.async_get_or_create("sensor", "test", "unique_2")
     hass.states.async_set(entity_entry.entity_id, "11", {"unit_of_measurement": "kW"})
@@ -128,7 +128,7 @@ async def test_build_role_captures_registry_entry_and_unit(hass: HomeAssistant) 
 
 
 async def test_build_role_without_a_registry_entry(hass: HomeAssistant) -> None:
-    """build_role falls back to entity_id only when there is no registry entry (4.8)."""
+    """build_role falls back to entity_id only when there is no registry entry."""
     hass.states.async_set("sensor.plain", "1")
 
     role = resolver.build_role(hass, "sensor.plain")
@@ -157,7 +157,7 @@ async def test_check_role_unit_creates_and_clears_issue(hass: HomeAssistant) -> 
 
 
 async def test_track_role_registry_reacts_to_removal(hass: HomeAssistant) -> None:
-    """The registry tracker calls on_removed when the entity is removed (4.8)."""
+    """The registry tracker calls on_removed when the entity is removed."""
     registry = er.async_get(hass)
     entity_entry = registry.async_get_or_create("sensor", "test", "unique_3")
     role = EntityRole(entity_id=entity_entry.entity_id, registry_entry_id=entity_entry.id)
@@ -187,7 +187,7 @@ async def test_track_role_registry_calls_on_removed_immediately_if_already_gone(
 
 
 async def test_track_role_registry_survives_a_rename(hass: HomeAssistant) -> None:
-    """A renamed entity keeps being tracked under its new entity_id (4.8)."""
+    """A renamed entity keeps being tracked under its new entity_id."""
     registry = er.async_get(hass)
     entity_entry = registry.async_get_or_create("sensor", "test", "unique_4")
     role = EntityRole(entity_id=entity_entry.entity_id, registry_entry_id=entity_entry.id)
@@ -207,7 +207,7 @@ async def test_track_role_registry_survives_a_rename(hass: HomeAssistant) -> Non
 async def test_integration_meets_min_version_true_for_current_version(
     hass: HomeAssistant,
 ) -> None:
-    """An installed integration at or above min_version passes (4.7, O20)."""
+    """An installed integration at or above min_version passes."""
     from pytest_homeassistant_custom_component.common import MockModule, mock_integration
 
     mock_integration(hass, MockModule("openems", partial_manifest={"version": "1.7.2"}))
