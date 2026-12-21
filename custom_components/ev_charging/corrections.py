@@ -309,6 +309,7 @@ def _add_modified(session: Session, *names: str) -> Session:
 # Fields of a stored session that close_followup and correct_vehicle change.
 CLOSE_FOLLOWUP_FIELDS = ("open_fields", "status")
 CORRECT_VEHICLE_FIELDS = ("vehicle_id", "vehicle_name", "capacity_kwh", "soc_start", "odometer_km")
+RESOLVE_FLAG_FIELDS = ("status", "identification_conflict")
 
 
 async def async_update_session(
@@ -385,6 +386,26 @@ async def async_close_followup(hass: HomeAssistant, session_id: str) -> Session:
     year, session = await async_find_stored_session(hass, session_id)
     updated = replace(session, open_fields=(), modified_at=_now_iso())
     updated = _recompute_status(updated)
+    await _async_replace_session(hass, year, updated)
+    await _async_refresh_followups(hass)
+    return updated
+
+
+async def async_resolve_flag(hass: HomeAssistant, session_id: str) -> Session:
+    """Mark a flagged session as checked.
+
+    The flag and an identification conflict are removed. Missing values stay
+    open: the status becomes followup_open while there are any, else complete.
+    """
+    year, session = await async_find_stored_session(hass, session_id)
+    if session.status != SESSION_STATUS_FLAGGED and not session.identification_conflict:
+        raise SessionValidationError(
+            f"Session {session_id} is not flagged", translation_key="session_not_flagged"
+        )
+
+    status = SESSION_STATUS_FOLLOWUP_OPEN if session.open_fields else SESSION_STATUS_COMPLETE
+    updated = replace(session, status=status, identification_conflict=False, modified_at=_now_iso())
+    updated = _add_modified(updated, *RESOLVE_FLAG_FIELDS)
     await _async_replace_session(hass, year, updated)
     await _async_refresh_followups(hass)
     return updated

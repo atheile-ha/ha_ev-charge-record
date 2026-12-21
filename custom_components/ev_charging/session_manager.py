@@ -3342,13 +3342,14 @@ class SessionManager:
         )
 
     async def _async_count_followups(self) -> int:
-        """Count the stored sessions that still wait for values."""
+        """Count the stored sessions that still wait for values or for a check."""
         count = 0
         for year in await async_list_session_years(self._hass):
             count += sum(
                 1
                 for stored in await SessionYearStore(self._hass, year).async_load()
-                if stored.status == SESSION_STATUS_FOLLOWUP_OPEN or stored.open_fields
+                if stored.status in (SESSION_STATUS_FOLLOWUP_OPEN, SESSION_STATUS_FLAGGED)
+                or stored.open_fields
             )
         return count
 

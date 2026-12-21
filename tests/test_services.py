@@ -17,6 +17,7 @@ from custom_components.ev_charging.const import (
     SERVICE_CREATE_SESSION,
     SERVICE_DELETE_ALL_DATA,
     SERVICE_DELETE_SESSION,
+    SERVICE_RESOLVE_FLAG,
     SERVICE_RETRY_ADDRESS,
     SERVICE_UPDATE_SESSION,
     SUBENTRY_TYPE_VEHICLE,
@@ -397,6 +398,40 @@ async def test_close_followup_completes_the_session_for_an_admin(hass: HomeAssis
     (updated,) = await SessionYearStore(hass, 2026).async_load()
     assert updated.status == "complete"
     assert updated.open_fields == ()
+
+
+async def test_resolve_flag_rejects_non_admin_user(hass: HomeAssistant) -> None:
+    await _setup_hub(hass)
+    user = await _add_user(hass, is_admin=False)
+    await _store_session(hass, _home_session(status="flagged"))
+
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_RESOLVE_FLAG,
+            {ATTR_SESSION_ID: "2026-06-01T10:00:00_v001"},
+            blocking=True,
+            context=Context(user_id=user.id),
+        )
+    (unchanged,) = await SessionYearStore(hass, 2026).async_load()
+    assert unchanged.status == "flagged"
+
+
+async def test_resolve_flag_completes_the_session_for_an_admin(hass: HomeAssistant) -> None:
+    await _setup_hub(hass)
+    user = await _add_user(hass, is_admin=True)
+    await _store_session(hass, _home_session(status="flagged"))
+
+    await hass.services.async_call(
+        DOMAIN,
+        SERVICE_RESOLVE_FLAG,
+        {ATTR_SESSION_ID: "2026-06-01T10:00:00_v001"},
+        blocking=True,
+        context=Context(user_id=user.id),
+    )
+
+    (updated,) = await SessionYearStore(hass, 2026).async_load()
+    assert updated.status == "complete"
 
 
 def _add_vehicle_subentry(hass: HomeAssistant, vehicle: Vehicle) -> None:

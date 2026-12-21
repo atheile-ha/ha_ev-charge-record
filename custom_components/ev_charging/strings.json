@@ -670,6 +670,7 @@
         "edit_select_vehicle": "Choose vehicle",
         "edit_assign_vehicle": "Assign",
         "edit_save": "Save",
+        "edit_resolve_flag": "Mark as checked",
         "edit_accept": "Accept as complete",
         "edit_edit": "Edit",
         "edit_cancel": "Cancel",
@@ -769,6 +770,13 @@
         "id": { "name": "Session ID", "description": "The id of the session to accept." }
       }
     },
+    "resolve_flag": {
+      "name": "Resolve flag",
+      "description": "Marks a flagged session as checked and removes an identification conflict. Missing values stay open.",
+      "fields": {
+        "id": { "name": "Session ID", "description": "The id of the checked session." }
+      }
+    },
     "correct_vehicle": {
       "name": "Correct vehicle",
       "description": "Reassigns a stored session to a different vehicle, or resolves an unassigned one.",
@@ -812,6 +820,7 @@
   "exceptions": {
     "session_not_found": { "message": "No session with id {session_id}." },
     "session_operation_failed": { "message": "The change could not be applied." },
+    "session_not_flagged": { "message": "Only a flagged session can be marked as checked." },
     "location_conflict_not_set": { "message": "The location conflict mark can only be removed from a session that carries it." },
     "charge_type_not_correctable": { "message": "The charge type can only be corrected for a session whose charge type was determined heuristically." },
     "plug_end_already_set": { "message": "The end of the session is already set." },

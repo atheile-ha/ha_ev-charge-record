@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  canAcceptFollowup,
+  canResolveFlag,
   buildUpdatePayload,
   fieldsForCorrection,
   fieldsForOpenSession,
@@ -105,6 +107,18 @@ describe("buildUpdatePayload", () => {
 
   it("leaves out a field the user cleared back to blank", () => {
     expect(buildUpdatePayload({ soc_start: "" })).toEqual({});
+  });
+
+  it("offers the check for a flagged session or an identification conflict", () => {
+    expect(canResolveFlag(session({ status: "flagged" }))).toBe(true);
+    expect(canResolveFlag(session({ identification_conflict: true }))).toBe(true);
+    expect(canResolveFlag(session({ status: "followup_open" }))).toBe(false);
+  });
+
+  it("offers accepting only while values are missing", () => {
+    expect(canAcceptFollowup(session({ status: "flagged", open_fields: [] }))).toBe(false);
+    expect(canAcceptFollowup(session({ status: "flagged", open_fields: ["cost"] }))).toBe(true);
+    expect(canAcceptFollowup(session({ status: "followup_open" }))).toBe(true);
   });
 
   it("sends location_conflict only as false, and only when it was ticked", () => {

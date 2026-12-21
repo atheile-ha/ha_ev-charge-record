@@ -21,6 +21,7 @@ from .const import (
     LOCATION_EXTERNAL,
     LOCATIONS,
     MAX_LIST_LIMIT,
+    SESSION_STATUS_FLAGGED,
     SESSION_STATUS_FOLLOWUP_OPEN,
     SUBENTRY_TYPE_VEHICLE,
     WS_LIVE_SUBSCRIBE,
@@ -52,8 +53,10 @@ def _newest_first(sessions: list[Session]) -> list[Session]:
 
 
 def _has_open_followup(session: Session) -> bool:
-    """Whether the session still waits for values to be filled in."""
-    return session.status == SESSION_STATUS_FOLLOWUP_OPEN or bool(session.open_fields)
+    """Whether the session still waits for values to be filled in or for a check."""
+    return session.status in (SESSION_STATUS_FOLLOWUP_OPEN, SESSION_STATUS_FLAGGED) or bool(
+        session.open_fields
+    )
 
 
 def _payload(session: Session) -> dict[str, Any]:
@@ -103,6 +106,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_sessions_update)
     websocket_api.async_register_command(hass, ws_sessions_delete)
     websocket_api.async_register_command(hass, ws_sessions_close_followup)
+    websocket_api.async_register_command(hass, ws_sessions_resolve_flag)
     websocket_api.async_register_command(hass, ws_sessions_correct_vehicle)
     websocket_api.async_register_command(hass, ws_sessions_create)
     websocket_api.async_register_command(hass, ws_sessions_merge)
@@ -381,6 +385,30 @@ async def ws_sessions_close_followup(
         msg,
         session_ids=[msg["session_id"]],
         fields=corrections.CLOSE_FOLLOWUP_FIELDS,
+    )
+    connection.send_result(msg["id"], {"session": _payload(updated)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "ev_charging/sessions/resolve_flag", vol.Required("session_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_sessions_resolve_flag(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Mark a flagged session as checked."""
+    try:
+        updated = await corrections.async_resolve_flag(hass, msg["session_id"])
+    except corrections.SessionOperationError as err:
+        _send_operation_error(connection, msg["id"], err)
+        return
+    _journal_write(
+        hass,
+        connection,
+        msg,
+        session_ids=[msg["session_id"]],
+        fields=corrections.RESOLVE_FLAG_FIELDS,
     )
     connection.send_result(msg["id"], {"session": _payload(updated)})
 

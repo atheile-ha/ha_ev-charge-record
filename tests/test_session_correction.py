@@ -421,6 +421,54 @@ async def test_close_followup_keeps_a_flagged_session_flagged(hass: HomeAssistan
     assert updated.status == "flagged"
 
 
+# ----------------------------------------------------------------------- resolve_flag
+
+
+async def test_resolve_flag_completes_the_session_and_removes_the_conflict(
+    hass: HomeAssistant,
+) -> None:
+    await _store_year(hass, 2026, [_session(status="flagged", identification_conflict=True)])
+
+    updated = await corrections.async_resolve_flag(hass, SESSION_ID)
+
+    assert updated.status == "complete"
+    assert updated.identification_conflict is False
+    assert {"status", "identification_conflict"} <= set(updated.modified_fields)
+    assert (await SessionYearStore(hass, 2026).async_load()) == [updated]
+
+
+async def test_resolve_flag_keeps_missing_values_open(hass: HomeAssistant) -> None:
+    await _store_year(hass, 2026, [_session(status="flagged", open_fields=("cost",))])
+
+    updated = await corrections.async_resolve_flag(hass, SESSION_ID)
+
+    assert updated.status == "followup_open"
+    assert updated.open_fields == ("cost",)
+
+
+async def test_a_resolved_session_stays_resolved_after_an_update(hass: HomeAssistant) -> None:
+    await _store_year(
+        hass,
+        2026,
+        [_session(status="flagged", open_fields=("cost",), soc_start=40, soc_end=80)],
+    )
+    await corrections.async_resolve_flag(hass, SESSION_ID)
+
+    updated = await corrections.async_update_session(hass, SESSION_ID, {"cost": 5.0})
+
+    assert updated.status == "complete"
+
+
+async def test_resolve_flag_rejects_a_session_without_a_flag(hass: HomeAssistant) -> None:
+    await _store_year(hass, 2026, [_session(status="followup_open", open_fields=("cost",))])
+
+    with pytest.raises(corrections.SessionValidationError):
+        await corrections.async_resolve_flag(hass, SESSION_ID)
+
+    (unchanged,) = await SessionYearStore(hass, 2026).async_load()
+    assert unchanged.status == "followup_open"
+
+
 # ----------------------------------------------------------------------- correct_vehicle
 
 

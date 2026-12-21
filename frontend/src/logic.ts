@@ -128,7 +128,7 @@ export function summarizeSessions(sessions: Session[]): Summary {
     cost: total(sessions.map((session) => session.cost)),
     charge_duration_min: total(sessions.map((session) => session.charge_duration_min)),
     open_followups: sessions.filter(
-      (session) => session.status === "followup_open" || session.open_fields.length > 0,
+      (session) => session.status !== "complete" || session.open_fields.length > 0,
     ).length,
   };
 }

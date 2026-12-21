@@ -78,6 +78,12 @@ close_followup:
       required: true
       selector:
         text:
+resolve_flag:
+  fields:
+    id:
+      required: true
+      selector:
+        text:
 correct_vehicle:
   fields:
     id:

@@ -60,6 +60,17 @@ export function fieldsForOpenSession(session: Session): EditFieldName[] {
   return CORRECTION_FIELDS.filter((field) => fields.has(field));
 }
 
+// Whether the session carries a mark that "mark as checked" removes.
+export function canResolveFlag(session: Session): boolean {
+  return session.status === "flagged" || session.identification_conflict;
+}
+
+// Accepting only does something while values are missing. A flagged session
+// without any offers the check alone.
+export function canAcceptFollowup(session: Session): boolean {
+  return session.status === "followup_open" || session.open_fields.length > 0;
+}
+
 // Every field a general correction may touch, minus the ones that do not
 // apply to this session (charge_type outside a heuristic determination,
 // plug_end once it is already set, location_conflict without the mark).

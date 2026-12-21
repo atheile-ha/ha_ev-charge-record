@@ -28,6 +28,7 @@ from .const import (
     SERVICE_DELETE_ALL_DATA,
     SERVICE_DELETE_SESSION,
     SERVICE_MERGE_SESSIONS,
+    SERVICE_RESOLVE_FLAG,
     SERVICE_RETRY_ADDRESS,
     SERVICE_UPDATE_SESSION,
     UPDATE_SESSION_FIELDS,
@@ -60,6 +61,7 @@ _UPDATE_SESSION_SCHEMA = vol.Schema(
 )
 _DELETE_SESSION_SCHEMA = vol.Schema({vol.Required(ATTR_SESSION_ID): cv.string})
 _CLOSE_FOLLOWUP_SCHEMA = vol.Schema({vol.Required(ATTR_SESSION_ID): cv.string})
+_RESOLVE_FLAG_SCHEMA = vol.Schema({vol.Required(ATTR_SESSION_ID): cv.string})
 _CORRECT_VEHICLE_SCHEMA = vol.Schema(
     {vol.Required(ATTR_SESSION_ID): cv.string, vol.Required(ATTR_VEHICLE_ID): cv.string}
 )
@@ -240,6 +242,23 @@ async def _async_handle_close_followup(hass: HomeAssistant, call: ServiceCall) -
     )
 
 
+async def _async_handle_resolve_flag(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Mark a flagged session as checked, after admin check."""
+    await _async_require_admin(hass, call, permission=SERVICE_RESOLVE_FLAG)
+    session_id = call.data[ATTR_SESSION_ID]
+    try:
+        await corrections.async_resolve_flag(hass, session_id)
+    except corrections.SessionOperationError as err:
+        raise _validation_error(err) from err
+    journal.add_admin(
+        hass,
+        SERVICE_RESOLVE_FLAG,
+        user_id=call.context.user_id,
+        session_ids=[session_id],
+        fields=corrections.RESOLVE_FLAG_FIELDS,
+    )
+
+
 async def _async_handle_correct_vehicle(hass: HomeAssistant, call: ServiceCall) -> None:
     """Reassign a stored session to a different vehicle, after admin check."""
     await _async_require_admin(hass, call, permission=SERVICE_CORRECT_VEHICLE)
@@ -332,6 +351,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
     async def _close_followup(call: ServiceCall) -> None:
         await _async_handle_close_followup(hass, call)
 
+    async def _resolve_flag(call: ServiceCall) -> None:
+        await _async_handle_resolve_flag(hass, call)
+
     async def _correct_vehicle(call: ServiceCall) -> None:
         await _async_handle_correct_vehicle(hass, call)
 
@@ -357,6 +379,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN, SERVICE_CLOSE_FOLLOWUP, _close_followup, schema=_CLOSE_FOLLOWUP_SCHEMA
     )
     hass.services.async_register(
+        DOMAIN, SERVICE_RESOLVE_FLAG, _resolve_flag, schema=_RESOLVE_FLAG_SCHEMA
+    )
+    hass.services.async_register(
         DOMAIN, SERVICE_CORRECT_VEHICLE, _correct_vehicle, schema=_CORRECT_VEHICLE_SCHEMA
     )
     hass.services.async_register(
@@ -375,6 +400,7 @@ def async_unload_services(hass: HomeAssistant) -> None:
     hass.services.async_remove(DOMAIN, SERVICE_UPDATE_SESSION)
     hass.services.async_remove(DOMAIN, SERVICE_DELETE_SESSION)
     hass.services.async_remove(DOMAIN, SERVICE_CLOSE_FOLLOWUP)
+    hass.services.async_remove(DOMAIN, SERVICE_RESOLVE_FLAG)
     hass.services.async_remove(DOMAIN, SERVICE_CORRECT_VEHICLE)
     hass.services.async_remove(DOMAIN, SERVICE_CREATE_SESSION)
     hass.services.async_remove(DOMAIN, SERVICE_MERGE_SESSIONS)

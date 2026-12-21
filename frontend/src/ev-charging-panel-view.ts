@@ -3,6 +3,7 @@ import { property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import {
   closeFollowup,
+  resolveFlag,
   correctVehicle,
   createSession,
   deleteSession,
@@ -59,6 +60,8 @@ import { renderSessionBody, sessionBodyStyles } from "./session-body";
 import {
   buildUpdatePayload,
   editStyles,
+  canAcceptFollowup,
+  canResolveFlag,
   fieldsForCorrection,
   fieldsForOpenSession,
   hasUpdatePayload,
@@ -706,6 +709,10 @@ export class EvChargingPanelView extends LitElement {
     await this._run(session.id, () => closeFollowup(this.hass!, session.id), reload);
   }
 
+  private async _resolve(session: Session, reload: () => Promise<void>): Promise<void> {
+    await this._run(session.id, () => resolveFlag(this.hass!, session.id), reload);
+  }
+
   private async _remove(session: Session, reload: () => Promise<void>): Promise<void> {
     if (!window.confirm(this._t?.("edit_delete_confirm") ?? "")) {
       return;
@@ -755,6 +762,12 @@ export class EvChargingPanelView extends LitElement {
         >
         <span class="muted">${formatDateTime(session.plug_start, locale, zone)}</span>
         <span class="chip">${t(`location_${session.location}`)}</span>
+        ${session.status === "flagged"
+          ? html`<span class="chip alert">${t("status_flagged")}</span>`
+          : nothing}
+        ${session.identification_conflict
+          ? html`<span class="chip alert">${t("flag_identification_conflict")}</span>`
+          : nothing}
       </div>
       ${session.open_fields.includes("vehicle_id")
         ? html`<div class="edit-vehicle">
@@ -792,9 +805,16 @@ export class EvChargingPanelView extends LitElement {
               ${t("edit_save")}
             </button>`
           : nothing}
-        <button class="text" ?disabled=${busy} @click=${() => this._accept(session, reload)}>
-          ${t("edit_accept")}
-        </button>
+        ${canResolveFlag(session)
+          ? html`<button class="text" ?disabled=${busy} @click=${() => this._resolve(session, reload)}>
+              ${t("edit_resolve_flag")}
+            </button>`
+          : nothing}
+        ${canAcceptFollowup(session)
+          ? html`<button class="text" ?disabled=${busy} @click=${() => this._accept(session, reload)}>
+              ${t("edit_accept")}
+            </button>`
+          : nothing}
         ${error ? html`<span class="edit-message error">${error}</span>` : nothing}
       </div>
     </div>`;
@@ -967,7 +987,12 @@ export class EvChargingPanelView extends LitElement {
         >
           ${t("edit_save")}
         </button>
-        ${session.status === "followup_open" || session.open_fields.length > 0
+        ${canResolveFlag(session)
+          ? html`<button class="text" ?disabled=${busy} @click=${() => this._resolve(session, reload)}>
+              ${t("edit_resolve_flag")}
+            </button>`
+          : nothing}
+        ${canAcceptFollowup(session)
           ? html`<button class="text" ?disabled=${busy} @click=${() => this._accept(session, reload)}>
               ${t("edit_accept")}
             </button>`

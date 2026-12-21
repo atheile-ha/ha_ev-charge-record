@@ -87,7 +87,7 @@ For the RFID card, always enter the complete serial number printed on the card, 
 
 Further sensors are created but disabled by default.
 
-**Services** (administrators only): `update_session`, `delete_session`, `create_session`, `close_followup`, `correct_vehicle`, `merge_sessions`, `retry_address`, `delete_all_data`.
+**Services** (administrators only): `update_session`, `delete_session`, `create_session`, `close_followup`, `resolve_flag`, `correct_vehicle`, `merge_sessions`, `retry_address`, `delete_all_data`.
 
 ## Data and privacy
 

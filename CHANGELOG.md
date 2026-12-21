@@ -2,6 +2,16 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [Unveröffentlicht]
+
+### Added
+
+- A flagged session can be marked as checked in the correction view and with `ev_charging.resolve_flag`
+
+### Changed
+
+- Flagged sessions are listed and counted as open follow-ups
+
 ## [0.6.7] - 2026-12-09
 
 ### Changed

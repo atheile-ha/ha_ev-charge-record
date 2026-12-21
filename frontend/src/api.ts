@@ -86,6 +86,14 @@ export async function closeFollowup(hass: HomeAssistant, sessionId: string): Pro
   return result.session;
 }
 
+export async function resolveFlag(hass: HomeAssistant, sessionId: string): Promise<Session> {
+  const result = await hass.callWS<{ session: Session }>({
+    type: "ev_charging/sessions/resolve_flag",
+    session_id: sessionId,
+  });
+  return result.session;
+}
+
 // Reassigns a stored session to a different vehicle, or resolves an
 // unresolved one, over the same path.
 export async function correctVehicle(

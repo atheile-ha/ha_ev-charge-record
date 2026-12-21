@@ -319,7 +319,7 @@ async def test_estimate_flag_is_part_of_each_listed_session(
 async def test_open_returns_sessions_that_wait_for_values(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator
 ) -> None:
-    """Sessions with status followup_open or open fields are returned, across all years."""
+    """Sessions that are not complete or have open fields are returned, across all years."""
     await _store(
         hass,
         2025,
@@ -338,7 +338,8 @@ async def test_open_returns_sessions_that_wait_for_values(
 
     response = await _call(client, "sessions/open")
 
-    assert [s["id"] for s in response["result"]["sessions"]] == ["with_field", "old_open"]
+    ids = [s["id"] for s in response["result"]["sessions"]]
+    assert ids == ["flagged", "with_field", "old_open"]
 
 
 async def test_vehicles_list_returns_cards_but_not_the_vin(
@@ -508,6 +509,7 @@ async def test_stats_count_open_followups_per_month(
         ("sessions/update", {"session_id": "a", "note": "x"}),
         ("sessions/delete", {"session_id": "a"}),
         ("sessions/close_followup", {"session_id": "a"}),
+        ("sessions/resolve_flag", {"session_id": "a"}),
         ("sessions/correct_vehicle", {"session_id": "a", "vehicle_id": "v001"}),
         ("sessions/merge", {"session_ids": ["a", "b"]}),
         ("sessions/merge", {"session_ids": ["a", "b"], "dry_run": True}),
@@ -592,6 +594,18 @@ async def test_close_followup_command_completes_the_session_for_an_admin(
     assert response["success"], response
     assert response["result"]["session"]["status"] == "complete"
     assert response["result"]["session"]["open_fields"] == []
+
+
+async def test_resolve_flag_command_completes_the_session_for_an_admin(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    await _store(hass, 2026, [_session("a", "2026-05-03T08:00:00+02:00", status="flagged")])
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, "sessions/resolve_flag", session_id="a")
+
+    assert response["success"], response
+    assert response["result"]["session"]["status"] == "complete"
 
 
 async def test_correct_vehicle_command_reassigns_the_session_for_an_admin(

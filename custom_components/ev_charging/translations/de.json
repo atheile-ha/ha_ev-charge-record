@@ -670,6 +670,7 @@
         "edit_select_vehicle": "Fahrzeug wählen",
         "edit_assign_vehicle": "Zuordnen",
         "edit_save": "Speichern",
+        "edit_resolve_flag": "Als geklärt markieren",
         "edit_accept": "Als vollständig akzeptieren",
         "edit_edit": "Bearbeiten",
         "edit_cancel": "Abbrechen",
@@ -769,6 +770,13 @@
         "id": { "name": "Session-ID", "description": "Die ID des zu akzeptierenden Ladevorgangs." }
       }
     },
+    "resolve_flag": {
+      "name": "Markierung klären",
+      "description": "Kennzeichnet einen markierten Ladevorgang als geklärt und entfernt einen Widerspruch bei der Zuordnung. Fehlende Werte bleiben offen.",
+      "fields": {
+        "id": { "name": "Session-ID", "description": "Die ID des geklärten Ladevorgangs." }
+      }
+    },
     "correct_vehicle": {
       "name": "Fahrzeug korrigieren",
       "description": "Ordnet einen gespeicherten Ladevorgang einem anderen Fahrzeug zu, oder löst einen unzugeordneten auf.",
@@ -815,6 +823,7 @@
   "exceptions": {
     "session_not_found": { "message": "Kein Ladevorgang mit der ID {session_id}." },
     "session_operation_failed": { "message": "Die Änderung konnte nicht übernommen werden." },
+    "session_not_flagged": { "message": "Nur ein markierter Ladevorgang lässt sich als geklärt kennzeichnen." },
     "location_conflict_not_set": { "message": "Die Markierung des Ladeortkonflikts lässt sich nur bei einem Ladevorgang entfernen, der sie trägt." },
     "charge_type_not_correctable": { "message": "Die Ladeart lässt sich nur bei einem Ladevorgang korrigieren, dessen Ladeart heuristisch bestimmt wurde." },
     "plug_end_already_set": { "message": "Das Ende des Ladevorgangs ist bereits gesetzt." },
