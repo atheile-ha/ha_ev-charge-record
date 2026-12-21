@@ -4,10 +4,10 @@ on:
   push:
   pull_request:
   schedule:
-    # Nightly run against the Home Assistant dev branch.
+    # Weekly run against the Home Assistant dev branch.
     # A failure here is an early warning about a breaking change in an
     # upcoming release, not necessarily a bug in this repository.
-    - cron: "0 2 * * *"
+    - cron: "0 2 * * 1"
   workflow_dispatch:
 
 jobs:
