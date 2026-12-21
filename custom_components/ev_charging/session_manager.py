@@ -3258,9 +3258,9 @@ class SessionManager:
         soc_end = self._read_vehicle_number(context, ROLE_SOC, None)
         capacity = vehicle.capacity_kwh
         raw_energy = energy_raw_kwh(session.soc_start, soc_end, capacity)
-        # No efficiency factor is determined yet; the raw estimate stands in for it unfactored.
-        estimated_energy = raw_energy
-        energy_kwh = derive_energy_kwh(None, None, session.energy_session_kwh, estimated_energy)
+        # The charge type heuristic below reads the unfactored estimate, because the factor
+        # itself depends on the charge type.
+        energy_kwh = derive_energy_kwh(None, None, session.energy_session_kwh, raw_energy)
         estimate_uncertain = (
             session.soc_start is not None
             and soc_end is not None
@@ -3279,6 +3279,13 @@ class SessionManager:
             else:
                 charge_type = CHARGE_TYPE_UNKNOWN
                 charge_type_source = None
+
+        estimated_energy = (
+            raw_energy * efficiency.estimate_factor(self._hass, vehicle.id, charge_type)
+            if raw_energy is not None
+            else None
+        )
+        energy_kwh = derive_energy_kwh(None, None, session.energy_session_kwh, estimated_energy)
 
         open_fields: list[str] = []
         if session.soc_start is None:

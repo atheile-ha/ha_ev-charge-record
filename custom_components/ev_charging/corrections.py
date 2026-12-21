@@ -259,18 +259,18 @@ def _recompute_status(session: Session) -> Session:
     return replace(session, status=status)
 
 
-def _recompute_energy(session: Session, *, threshold_pct: float) -> Session:
+def _recompute_energy(session: Session, *, threshold_pct: float, factor: float) -> Session:
     """Recompute the fields derived from soc_start, soc_end, capacity_kwh and energy_billed_kwh.
 
-    No efficiency factor exists yet; the estimate is the raw value
-    unfactored, the same as the live capture. An estimate is formed for a
-    session without measured energy, and an existing one is always
-    updated; a session with measured energy never gains one. energy_kwh
-    follows the ranking billed, measured, vehicle, estimated.
+    The estimate is the raw value times the efficiency factor of the
+    vehicle and charge type. An estimate is formed for a session without
+    measured energy, and an existing one is always updated; a session with
+    measured energy never gains one. energy_kwh follows the ranking billed,
+    measured, vehicle, estimated.
     """
     raw = _round(energy_raw_kwh(session.soc_start, session.soc_end, session.capacity_kwh), 3)
     keeps_estimate = session.energy_measured_kwh is None or session.energy_estimated_kwh is not None
-    estimated = raw if keeps_estimate else None
+    estimated = _round(raw * factor, 3) if keeps_estimate and raw is not None else None
     energy_kwh = derive_energy_kwh(
         session.energy_billed_kwh,
         session.energy_measured_kwh,
@@ -355,7 +355,11 @@ async def async_update_session(
     updated = _add_modified(updated, *changes.keys())
     open_candidates = {name for name in changes if name in _OPEN_FIELD_ORDER}
     if {"soc_start", "soc_end", "energy_billed_kwh"} & changes.keys():
-        updated = _recompute_energy(updated, threshold_pct=_estimate_uncertain_threshold(hass))
+        updated = _recompute_energy(
+            updated,
+            threshold_pct=_estimate_uncertain_threshold(hass),
+            factor=efficiency.estimate_factor(hass, updated.vehicle_id, updated.charge_type),
+        )
         open_candidates.add("energy_kwh")
     updated = _sync_open_fields(updated, tuple(open_candidates))
     updated = _drop_filled_open_fields(updated)
@@ -448,7 +452,11 @@ async def async_correct_vehicle(hass: HomeAssistant, session_id: str, vehicle_id
         modified_at=_now_iso(),
     )
     updated = _add_modified(updated, "vehicle_id", "capacity_kwh", "soc_start", "odometer_km")
-    updated = _recompute_energy(updated, threshold_pct=_estimate_uncertain_threshold(hass))
+    updated = _recompute_energy(
+        updated,
+        threshold_pct=_estimate_uncertain_threshold(hass),
+        factor=efficiency.estimate_factor(hass, updated.vehicle_id, updated.charge_type),
+    )
     updated = _sync_open_fields(updated, ("vehicle_id", "soc_start", "odometer_km", "energy_kwh"))
     updated = _drop_filled_open_fields(updated)
     updated = _recompute_status(updated)
@@ -529,9 +537,8 @@ async def async_create_session(hass: HomeAssistant, fields: dict[str, Any]) -> S
 
     Modeled on the legacy-data import: a single synthetic phase spans
     the whole plugged-in time, phases_recorded is false, and power_avg_kw is
-    derived from energy and duration. No efficiency factor exists yet, so an
-    energy estimate from the state of charge is used unfactored, the same as
-    the live capture.
+    derived from energy and duration. An energy estimate from the state of
+    charge is multiplied by the efficiency factor of the vehicle and charge type.
     """
     location = fields["location"]
     plug_start: datetime = fields["plug_start"]
@@ -551,17 +558,6 @@ async def async_create_session(hass: HomeAssistant, fields: dict[str, Any]) -> S
     soc_end = fields.get("soc_end")
     capacity = vehicle.capacity_kwh if vehicle is not None else None
     raw = energy_raw_kwh(soc_start, soc_end, capacity)
-    energy_kwh = derive_energy_kwh(fields.get("energy_billed_kwh"), None, None, raw)
-    power_avg = (
-        round(energy_kwh / (plug_duration / 60), 2)
-        if energy_kwh is not None and plug_duration > 0
-        else None
-    )
-    threshold = _estimate_uncertain_threshold(hass)
-    estimate_uncertain = (
-        soc_start is not None and soc_end is not None and abs(soc_end - soc_start) < threshold
-    )
-
     charge_type = fields.get("charge_type")
     wallbox = _first_wallbox(hass) if location == LOCATION_HOME else None
     if charge_type is not None:
@@ -572,6 +568,21 @@ async def async_create_session(hass: HomeAssistant, fields: dict[str, Any]) -> S
     else:
         charge_type = CHARGE_TYPE_UNKNOWN
         charge_type_source = None
+    estimated = (
+        _round(raw * efficiency.estimate_factor(hass, vehicle_id, charge_type), 3)
+        if raw is not None
+        else None
+    )
+    energy_kwh = derive_energy_kwh(fields.get("energy_billed_kwh"), None, None, estimated)
+    power_avg = (
+        round(energy_kwh / (plug_duration / 60), 2)
+        if energy_kwh is not None and plug_duration > 0
+        else None
+    )
+    threshold = _estimate_uncertain_threshold(hass)
+    estimate_uncertain = (
+        soc_start is not None and soc_end is not None and abs(soc_end - soc_start) < threshold
+    )
 
     open_fields = tuple(
         name
@@ -615,7 +626,7 @@ async def async_create_session(hass: HomeAssistant, fields: dict[str, Any]) -> S
         odometer_km=fields.get("odometer_km"),
         energy_billed_kwh=fields.get("energy_billed_kwh"),
         energy_raw_kwh=_round(raw, 3),
-        energy_estimated_kwh=_round(raw, 3),
+        energy_estimated_kwh=estimated,
         energy_kwh=_round(energy_kwh, 3),
         estimate_uncertain=estimate_uncertain,
         cost=fields.get("cost"),

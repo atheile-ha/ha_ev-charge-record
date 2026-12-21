@@ -11,6 +11,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Changed
 
 - Flagged sessions are listed and counted as open follow-ups
+- The energy estimate from the state of charge is multiplied by the efficiency factor of the vehicle and charge type
 
 ## [0.6.7] - 2026-12-09
 

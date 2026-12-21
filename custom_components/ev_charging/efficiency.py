@@ -245,6 +245,13 @@ def factor(hass: HomeAssistant, vehicle_id: str, charge_type: str) -> float:
     return efficiency.factor(vehicle_id, charge_type)
 
 
+def estimate_factor(hass: HomeAssistant, vehicle_id: str | None, charge_type: str | None) -> float:
+    """Return the factor to apply to a raw energy estimate, 1.0 without a vehicle or charge type."""
+    if vehicle_id is None or charge_type is None:
+        return EFFICIENCY_DEFAULT_FACTOR
+    return factor(hass, vehicle_id, charge_type)
+
+
 def as_dict(hass: HomeAssistant) -> dict[str, Any] | None:
     """Return the cached factors of the running integration, None while none are set up."""
     efficiency = _efficiency(hass)

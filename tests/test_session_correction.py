@@ -621,6 +621,36 @@ async def test_correct_vehicle_updates_the_estimate_of_a_session_without_measure
     assert updated.energy_kwh == pytest.approx(24.675)
 
 
+async def test_correcting_soc_applies_the_efficiency_factor_to_the_estimate(
+    hass: HomeAssistant,
+) -> None:
+    """The estimate is raw times factor; the raw energy stays unfactored."""
+    session_id = "2026-06-02T10:00:00_v001"
+    await _store_year(hass, 2026, [_external(session_id, charge_type="dc")])
+
+    with patch("custom_components.ev_charging.efficiency.factor", return_value=1.1) as factor:
+        updated = await corrections.async_update_session(hass, session_id, {"soc_start": 54})
+
+    factor.assert_called_once_with(hass, "v001", "dc")
+    assert updated.energy_raw_kwh == pytest.approx(20.4)
+    assert updated.energy_estimated_kwh == pytest.approx(22.44)
+    assert updated.energy_kwh == pytest.approx(22.44)
+
+
+async def test_correcting_soc_without_a_vehicle_leaves_the_estimate_unfactored(
+    hass: HomeAssistant,
+) -> None:
+    """A session without a vehicle has no factor."""
+    session_id = "2026-06-02T10:00:00_unresolved"
+    await _store_year(hass, 2026, [_external(session_id, vehicle_id=None)])
+
+    with patch("custom_components.ev_charging.efficiency.factor", return_value=1.1) as factor:
+        updated = await corrections.async_update_session(hass, session_id, {"soc_start": 54})
+
+    factor.assert_not_called()
+    assert updated.energy_estimated_kwh == pytest.approx(20.4)
+
+
 async def test_correct_vehicle_never_raises_when_the_recorder_is_unavailable(
     hass: HomeAssistant,
 ) -> None:
@@ -781,6 +811,32 @@ async def test_create_session_prefers_the_billed_energy_over_the_soc_estimate(
     assert created.energy_raw_kwh == pytest.approx(34.0)
     assert created.energy_billed_kwh == 30.0
     assert created.energy_kwh == pytest.approx(30.0)
+
+
+async def test_create_session_applies_the_efficiency_factor_to_the_estimate(
+    hass: HomeAssistant,
+) -> None:
+    """The estimate is raw times the factor of vehicle and charge type."""
+    _add_vehicle(hass, Vehicle(id="v001", name="GLB", capacity_kwh=85.0))
+
+    with patch("custom_components.ev_charging.efficiency.factor", return_value=1.1) as factor:
+        created = await corrections.async_create_session(
+            hass,
+            {
+                "location": "external",
+                "plug_start": dt_util.parse_datetime("2026-06-01T10:00:00+02:00"),
+                "plug_end": dt_util.parse_datetime("2026-06-01T12:00:00+02:00"),
+                "vehicle_id": "v001",
+                "charge_type": "dc",
+                "soc_start": 40.0,
+                "soc_end": 80.0,
+            },
+        )
+
+    factor.assert_called_once_with(hass, "v001", "dc")
+    assert created.energy_raw_kwh == pytest.approx(34.0)
+    assert created.energy_estimated_kwh == pytest.approx(37.4)
+    assert created.energy_kwh == pytest.approx(37.4)
 
 
 async def test_create_session_at_home_defaults_the_charge_type_from_the_wallbox(

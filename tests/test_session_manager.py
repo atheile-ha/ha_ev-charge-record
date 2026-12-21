@@ -6,7 +6,7 @@ import logging
 import os
 from datetime import timedelta
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 from custom_components.ev_charging import journal, problems
@@ -3636,6 +3636,29 @@ async def test_charge_type_of_an_external_session_locks_on_the_first_report_and_
         record.levelno >= logging.WARNING and record.name.startswith("custom_components")
         for record in caplog.records
     )
+
+
+async def test_an_external_session_estimate_carries_the_efficiency_factor(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """The stored estimate is the raw energy times the factor of vehicle and charge type."""
+    _entry, _manager = await _setup(hass, vehicles=(_glb_ext(),))
+    await _set(hass, GLB_TRACKER, "not_home")
+    await _set(hass, GLB_SOC, "40", "%")
+    await _set(hass, GLB_CHARGE, CHARGING_DC)
+    await _advance(hass, freezer, 1)
+    await _set(hass, GLB_SOC, "55", "%")
+    await _advance(hass, freezer, 60)
+
+    with patch("custom_components.ev_charging.efficiency.factor", return_value=1.1) as factor:
+        await _set(hass, GLB_CHARGE, DISCONNECTED)
+        await _advance(hass, freezer, 1)
+
+    assert call(hass, "v001", "dc") in factor.call_args_list
+    (stored,) = await _stored(hass)
+    assert stored.energy_raw_kwh == pytest.approx(85.0 * 0.15)
+    assert stored.energy_estimated_kwh == pytest.approx(85.0 * 0.15 * 1.1)
+    assert stored.energy_kwh == pytest.approx(85.0 * 0.15 * 1.1)
 
 
 async def test_an_external_session_ends_only_on_disconnected_and_is_stored(
