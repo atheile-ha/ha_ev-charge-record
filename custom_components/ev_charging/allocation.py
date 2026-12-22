@@ -7,7 +7,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .const import SOLAR_VALUATION_ZERO
+from .const import SHARE_SETTLING_TIME_S, SOLAR_VALUATION_ZERO
+
+
+def is_settling(phase_start_s: float | None, now_s: float) -> bool:
+    """Whether a phase began so recently that its grid balance is not yet meaningful.
+
+    phase_start_s is the start of the open phase in seconds, None when no phase
+    is open. Energy arriving while this is true is held back and split later.
+    """
+    return phase_start_s is not None and now_s - phase_start_s < SHARE_SETTLING_TIME_S
 
 
 def grid_share(grid_power_kw: float, charge_power_kw: float) -> float | None:
@@ -103,18 +112,28 @@ class MovingAverage:
         while len(self._samples) > 1 and self._samples[1][0] <= start:
             self._samples.pop(0)
 
-    def average(self, now: float) -> float | None:
-        """Return the average over the window ending at now, None without samples."""
+    def average(self, now: float, since: float | None = None) -> float | None:
+        """Return the average over the window ending at now, None without samples.
+
+        With since only the samples recorded at or after that moment count, so
+        the window starts with the first of them. If there is none, the value
+        still in force is returned, since the source has not changed since.
+        """
         if not self._samples:
             return None
         self._trim(now)
-        start = max(now - self._window_s, self._samples[0][0])
+        samples = self._samples
+        if since is not None:
+            samples = [sample for sample in samples if sample[0] >= since]
+            if not samples:
+                return self._samples[-1][1]
+        start = max(now - self._window_s, samples[0][0])
         if now <= start:
-            return self._samples[-1][1]
+            return samples[-1][1]
         total = 0.0
-        for index, (timestamp, value) in enumerate(self._samples):
+        for index, (timestamp, value) in enumerate(samples):
             segment_start = max(timestamp, start)
-            segment_end = self._samples[index + 1][0] if index + 1 < len(self._samples) else now
+            segment_end = samples[index + 1][0] if index + 1 < len(samples) else now
             segment_end = min(segment_end, now)
             if segment_end > segment_start:
                 total += value * (segment_end - segment_start)

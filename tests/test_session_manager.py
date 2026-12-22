@@ -38,6 +38,7 @@ from custom_components.ev_charging.models import (
 )
 from custom_components.ev_charging.session_manager import (
     LateIdentification,
+    RunningSession,
     SessionManager,
     StepKind,
     counter_step,
@@ -1582,6 +1583,148 @@ async def test_energy_grid_cannot_be_split_while_no_share_is_known(
     assert session.energy_measured_kwh == pytest.approx(1.0)
     assert session.energy_unallocated_kwh == pytest.approx(1.0)
     assert session.energy_grid_kwh == pytest.approx(0.0)
+
+
+async def test_the_start_of_a_night_charge_has_no_solar_share(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """The grid import lags the charging power; the values from before the phase do not count."""
+    await _setup(hass)
+    await _set(hass, GRID, "200", "W")
+    await _advance(hass, freezer, 30)
+    await _start_charging(hass, freezer, power_kw=6.0)
+    await _advance(hass, freezer, 1)
+    await _set(hass, GRID, "6000", "W")
+    await _advance(hass, freezer, 2)
+    await _set(hass, TOTAL, "100.05", "kWh")
+    await _advance(hass, freezer, 20)
+    await _set(hass, TOTAL, "100.15", "kWh")
+    await _advance(hass, freezer, 60)
+    await _set(hass, TOTAL, "100.3", "kWh")
+
+    await _unplug(hass, freezer)
+
+    session = (await _stored(hass))[0]
+    assert session.energy_measured_kwh == pytest.approx(0.3)
+    assert session.energy_solar_kwh == pytest.approx(0.0, abs=1e-6)
+    assert session.energy_grid_kwh == pytest.approx(0.3)
+    assert session.energy_unallocated_kwh == 0.0
+    assert session.cost == pytest.approx(0.3 * 0.30)
+
+
+async def test_energy_of_the_settling_time_is_held_back_and_booked_with_the_measured_share(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """The first seconds are collected; the counter stays complete once the share is known."""
+    _, manager = await _setup(hass)
+    await _advance(hass, freezer, 30)
+    await _start_charging(hass, freezer, power_kw=6.0)
+    await _advance(hass, freezer, 1)
+    await _set(hass, GRID, "3000", "W")
+    await _advance(hass, freezer, 2)
+
+    await _set(hass, TOTAL, "100.05", "kWh")
+    held = manager.live_payload()
+    await _advance(hass, freezer, 20)
+    await _set(hass, TOTAL, "100.15", "kWh")
+    booked = manager.live_payload()
+    await _unplug(hass, freezer)
+
+    assert held["energy_grid_kwh"] in (None, 0)
+    assert booked["energy_grid_kwh"] == pytest.approx(0.075)
+    assert booked["energy_solar_kwh"] == pytest.approx(0.075)
+    session = (await _stored(hass))[0]
+    assert session.energy_grid_kwh == pytest.approx(0.075)
+    assert session.energy_solar_kwh == pytest.approx(0.075)
+    assert session.energy_unallocated_kwh == 0.0
+    assert sum(phase.energy_kwh for phase in session.phases) == pytest.approx(0.15)
+
+
+async def test_energy_of_a_session_that_ends_while_settling_is_unallocated_and_not_lost(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Grid, solar and unallocated energy add up to the measured energy at any end."""
+    await _setup(hass)
+    await _start_charging(hass, freezer, power_kw=6.0)
+    await _advance(hass, freezer, 3)
+    await _set(hass, TOTAL, "100.02", "kWh")
+
+    await _unplug(hass, freezer)
+
+    session = (await _stored(hass))[0]
+    assert session.energy_measured_kwh == pytest.approx(0.02)
+    assert session.energy_unallocated_kwh == pytest.approx(0.02)
+    assert session.energy_grid_kwh == pytest.approx(0.0)
+    assert session.energy_solar_kwh == pytest.approx(0.0)
+    assert session.energy_grid_kwh + session.energy_solar_kwh + session.energy_unallocated_kwh == (
+        pytest.approx(session.energy_measured_kwh)
+    )
+    assert sum(phase.energy_kwh for phase in session.phases) == pytest.approx(0.02)
+
+
+async def test_a_new_phase_after_a_pause_settles_again_with_its_own_window(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """The balance of the pause does not enter the share of the phase that follows."""
+    await _setup(hass)
+    await _start_charging(hass, freezer, power_kw=6.0)
+    await _advance(hass, freezer, 60)
+    await _set(hass, TOTAL, "100.15", "kWh")
+    await _set(hass, POWER, "0.0", "kW")
+    await _advance(hass, freezer, 16 * 60)
+
+    await _set(hass, POWER, "6.0", "kW")
+    await _advance(hass, freezer, 3)
+    await _set(hass, GRID, "6000", "W")
+    await _advance(hass, freezer, 2)
+    await _set(hass, TOTAL, "100.2", "kWh")
+    await _advance(hass, freezer, 30)
+    await _set(hass, TOTAL, "100.35", "kWh")
+    await _unplug(hass, freezer)
+
+    session = (await _stored(hass))[0]
+    assert session.phase_count == 2
+    assert session.energy_solar_kwh == pytest.approx(0.15)
+    assert session.energy_grid_kwh == pytest.approx(0.2)
+    assert session.energy_unallocated_kwh == 0.0
+    assert [phase.energy_kwh for phase in session.phases] == pytest.approx([0.15, 0.2])
+
+
+async def test_the_share_of_an_earlier_session_is_not_used_at_the_start_of_the_next(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Without a measured share the energy waits and ends as unallocated, not as solar."""
+    await _setup(hass)
+    await _start_charging(hass, freezer, power_kw=6.0)
+    await _advance(hass, freezer, 60)
+    await _set(hass, TOTAL, "100.15", "kWh")
+    await _unplug(hass, freezer)
+    await _set(hass, GRID, "unavailable")
+
+    await _start_charging(hass, freezer, power_kw=6.0)
+    await _advance(hass, freezer, 60)
+    await _set(hass, TOTAL, "100.3", "kWh")
+    await _unplug(hass, freezer)
+
+    first, second = await _stored(hass)
+    assert first.energy_solar_kwh == pytest.approx(0.15)
+    assert second.energy_measured_kwh == pytest.approx(0.15)
+    assert second.energy_unallocated_kwh == pytest.approx(0.15)
+    assert second.energy_solar_kwh == pytest.approx(0.0)
+    assert second.energy_grid_kwh == pytest.approx(0.0)
+
+
+async def test_the_held_back_energy_survives_a_restart_of_the_running_session() -> None:
+    """The energy that waits for its share is part of the stored running session."""
+    start = dt_util.utcnow()
+    session = RunningSession(start=start, pending_kwh=0.04)
+
+    restored = RunningSession.from_dict(session.to_dict())
+    old = session.to_dict()
+    del old["pending_kwh"]
+
+    assert restored.pending_kwh == 0.04
+    assert RunningSession.from_dict(old).pending_kwh == 0.0
 
 
 async def test_a_counter_reset_is_accumulated_as_new_energy(

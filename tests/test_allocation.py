@@ -101,3 +101,46 @@ def test_moving_average_of_a_single_fresh_sample() -> None:
     average.add(50, 4.0)
 
     assert average.average(50) == 4.0
+
+
+def test_a_phase_is_settling_for_the_first_seconds_only() -> None:
+    """Only an open phase can be settling, and only until the settling time has passed."""
+    assert allocation.is_settling(100.0, 100.0)
+    assert allocation.is_settling(100.0, 114.9)
+    assert not allocation.is_settling(100.0, 115.0)
+    assert not allocation.is_settling(None, 100.0)
+
+
+def test_moving_average_since_ignores_samples_from_before() -> None:
+    """The window of a phase starts with its first sample; earlier values do not count."""
+    average = allocation.MovingAverage(60)
+    average.add(0, 0.0)
+    average.add(102, 11.0)
+
+    assert average.average(115) == pytest.approx(11 * 13 / 60)
+    assert average.average(115, since=100) == pytest.approx(11.0)
+
+
+def test_moving_average_since_falls_back_to_the_value_in_force() -> None:
+    """A source that has not changed since the phase began still describes the phase."""
+    average = allocation.MovingAverage(60)
+    average.add(0, 3.0)
+
+    assert average.average(115, since=100) == pytest.approx(3.0)
+    assert allocation.MovingAverage(60).average(115, since=100) is None
+
+
+def test_the_start_of_a_phase_with_grid_import_at_charging_power_has_no_solar_share() -> None:
+    """Import rising to the charging power just after the phase began gives a pure grid share.
+
+    Read over the whole minute the older low values would make part of it solar.
+    """
+    average = allocation.MovingAverage(60)
+    average.add(0, 0.2)
+    average.add(103, 11.0)
+
+    smeared = allocation.grid_share(average.average(115), 11.0)
+    settled = allocation.grid_share(average.average(115, since=100), 11.0)
+
+    assert smeared is not None and smeared < 0.5
+    assert settled == 1.0

@@ -2,6 +2,18 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [0.6.10] - 2026-12-22
+
+### Changed
+
+- The grid and solar split of a charging phase starts with the phase: the grid balance from before the phase no longer enters the average
+- Energy of the first 15 seconds of a charging phase is held back and split with the share measured afterwards; energy for which no share is known by the end of the session is booked as unallocated
+- The share of an earlier session is discarded when a session begins
+
+### Fixed
+
+- A charge that begins with grid import at the charging power no longer shows a solar share at its start
+
 ## [0.6.9] - 2026-12-22
 
 ### Added

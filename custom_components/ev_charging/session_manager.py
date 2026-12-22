@@ -491,6 +491,7 @@ class RunningSession:
     solar_kwh: float = 0.0
     cost: float = 0.0
     unallocated_kwh: float = 0.0
+    pending_kwh: float = 0.0
     cost_started: bool = False
     cost_incomplete: bool = False
     last_share: float | None = None
@@ -536,6 +537,7 @@ class RunningSession:
             "solar_kwh": self.solar_kwh,
             "cost": self.cost,
             "unallocated_kwh": self.unallocated_kwh,
+            "pending_kwh": self.pending_kwh,
             "cost_started": self.cost_started,
             "cost_incomplete": self.cost_incomplete,
             "last_share": self.last_share,
@@ -585,6 +587,7 @@ class RunningSession:
             solar_kwh=data.get("solar_kwh", 0.0),
             cost=data.get("cost", 0.0),
             unallocated_kwh=data.get("unallocated_kwh", 0.0),
+            pending_kwh=data.get("pending_kwh", 0.0),
             cost_started=data.get("cost_started", False),
             cost_incomplete=data.get("cost_incomplete", False),
             last_share=data.get("last_share"),
@@ -1619,7 +1622,8 @@ class SessionManager:
         )
         _LOGGER.debug("A candidate begins, started by the %s", trigger)
         session.authoritative = self._default_authoritative()
-        session.last_share = self._last_share
+        # A share measured during an earlier session says nothing about this one.
+        self._last_share = None
         for kind, role in (
             (COUNTER_TOTAL, self.wallbox.energy_total),
             (COUNTER_SESSION, self.wallbox.energy_session),
@@ -1758,6 +1762,7 @@ class SessionManager:
         self._timers.pop("pause", None)
         session = self._session
         if session is not None and session.state == SESSION_STATE_PAUSED and session.pause_since:
+            self._release_pending(session)
             self._close_phase(session, session.pause_since)
             self._persist()
 
@@ -1927,17 +1932,39 @@ class SessionManager:
             settings.grid_import is not None and settings.grid_export is not None
         )
 
-    def _current_share(self, now: datetime) -> float | None:
-        """Return the grid share for an increment at this moment."""
+    def _current_share(self, session: RunningSession, now: datetime) -> float | None:
+        """Return the grid share for an increment at this moment.
+
+        None while the share is not yet known: during the first seconds of a
+        phase, and until a share has been measured in this session.
+        """
         if not self._grid_configured():
             return 1.0
-        average = self._grid_average.average(now.timestamp())
+        window_start, phase_open = self._share_window(session)
+        now_s = now.timestamp()
+        if allocation.is_settling(window_start if phase_open else None, now_s):
+            return None
+        average = self._grid_average.average(now_s, since=window_start)
         if average is not None and self._power_kw is not None:
             share = allocation.grid_share(average, self._power_kw)
             if share is not None:
                 self._last_share = share
                 return share
         return self._last_share
+
+    @staticmethod
+    def _share_window(session: RunningSession) -> tuple[float | None, bool]:
+        """Return when the grid balance window may begin and whether its phase is open.
+
+        It begins with the latest phase, or with the rise of the power while the
+        first phase is not yet open.
+        """
+        if session.phases:
+            start = _parse(session.phases[-1].start)
+            return (start.timestamp() if start else None), session.phases[-1].end is None
+        if session.power_since is not None:
+            return session.power_since.timestamp(), True
+        return None, False
 
     def _grid_price(self) -> float | None:
         """Return the price of grid energy, fixed or from the entity."""
@@ -1961,12 +1988,24 @@ class SessionManager:
         self._add_to_phase(session, energy=delta_kwh)
 
     def _allocate(self, session: RunningSession, delta_kwh: float, now: datetime) -> None:
-        """Split an energy increment into grid and solar share and value it."""
-        share = self._current_share(now)
+        """Split an energy increment into grid and solar share and value it.
+
+        An increment that arrives while no share is known is held back and
+        booked with the next share that is.
+        """
+        share = self._current_share(session, now)
         session.last_share = self._last_share
         if share is None:
-            self._add_unallocated(session, delta_kwh)
+            session.pending_kwh += delta_kwh
+            self._add_to_phase(session, energy=delta_kwh)
             return
+        held, session.pending_kwh = session.pending_kwh, 0.0
+        self._book(session, delta_kwh + held, share, phase_energy=delta_kwh)
+
+    def _book(
+        self, session: RunningSession, delta_kwh: float, share: float, *, phase_energy: float
+    ) -> None:
+        """Add energy to the session with the given grid share; phase_energy goes to the phase."""
         result = allocation.allocate(delta_kwh, share, self._grid_price(), self._solar_price())
         session.grid_kwh += result.grid_kwh
         session.solar_kwh += result.solar_kwh
@@ -1979,8 +2018,17 @@ class SessionManager:
                 session.cost_started = True
                 cost = result.cost
         self._add_to_phase(
-            session, energy=delta_kwh, grid=result.grid_kwh, solar=result.solar_kwh, cost=cost
+            session, energy=phase_energy, grid=result.grid_kwh, solar=result.solar_kwh, cost=cost
         )
+
+    def _release_pending(self, session: RunningSession) -> None:
+        """Book the held back energy as unallocated, since no share came before the end."""
+        if session.pending_kwh <= 0:
+            session.pending_kwh = 0.0
+            return
+        held, session.pending_kwh = session.pending_kwh, 0.0
+        session.unallocated_kwh += held
+        self._journal(JOURNAL_UNALLOCATED_ENERGY, energy_kwh=round(held, 3))
 
     def _add_to_phase(
         self,
@@ -2030,6 +2078,7 @@ class SessionManager:
         assert self._wallbox_subentry is not None
         session.authoritative = counter
         session.stalled_checks = 0
+        self._release_pending(session)
         assigned = session.grid_kwh + session.solar_kwh + session.unallocated_kwh
         session.unallocated_kwh += max(session.counters[counter].accumulated - assigned, 0.0)
         self._counter_detection = {"key": self._counter_key(), "authoritative": counter}
@@ -3051,6 +3100,7 @@ class SessionManager:
         settings = self._settings
         context = self._vehicles.get(session.vehicle_id) if session.vehicle_id else None
         plug_end = session.plug_end or self._now()
+        self._release_pending(session)
         self._close_phase(session, plug_end)
         phases = merge_shortest_pauses(tuple(session.phases), MAX_PHASES)
         flagged = session.flagged or len(phases) < len(session.phases)

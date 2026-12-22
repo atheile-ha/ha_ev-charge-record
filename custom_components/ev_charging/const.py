@@ -145,6 +145,9 @@ POWER_TOLERANCE_FACTOR = 1.15
 # quantization of a coarse counter cannot make a single tick look impossible.
 MIN_PLAUSIBILITY_INTERVAL_S = 60
 GRID_POWER_WINDOW_S = 60
+# Energy of the first seconds of a charging phase is held back until this time
+# has passed, then split with the measured share.
+SHARE_SETTLING_TIME_S = 15
 MAX_PHASES = 200
 PERSIST_INTERVAL_S = 120
 COUNTER_CHECK_INTERVAL_S = 60
