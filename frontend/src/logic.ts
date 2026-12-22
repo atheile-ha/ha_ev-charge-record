@@ -1,6 +1,6 @@
 import type { MonthStats, Session, Summary, Vehicle, VehicleCard, YearSummary } from "./types";
 
-export type ViewId = "overview" | "detail" | "correction";
+export type ViewId = "overview" | "detail" | "correction" | "transfer";
 
 export const UNASSIGNED = "__unassigned__";
 export const NO_CARD = "__none__";
@@ -40,14 +40,20 @@ export function currentYearMonth(now: Date, timeZone: string): { year: number; m
 }
 
 // The views a user may open. Correcting stored sessions is reserved for
-// administrators; everyone else reads the overview and the detail list.
-export function allowedViews(isAdmin: boolean): ViewId[] {
-  return isAdmin ? ["overview", "detail", "correction"] : ["overview", "detail"];
+// administrators; everyone else reads the overview and the detail list. The
+// backup view is for administrators too, and only while it is switched on.
+export function allowedViews(isAdmin: boolean, transferEnabled = false): ViewId[] {
+  if (!isAdmin) {
+    return ["overview", "detail"];
+  }
+  return transferEnabled
+    ? ["overview", "detail", "correction", "transfer"]
+    : ["overview", "detail", "correction"];
 }
 
 // The view actually shown: a view the user may not open falls back to the overview.
-export function effectiveView(view: ViewId, isAdmin: boolean): ViewId {
-  return allowedViews(isAdmin).includes(view) ? view : "overview";
+export function effectiveView(view: ViewId, isAdmin: boolean, transferEnabled = false): ViewId {
+  return allowedViews(isAdmin, transferEnabled).includes(view) ? view : "overview";
 }
 
 export function defaultState(now: Date, timeZone: string): PanelState {
@@ -84,7 +90,12 @@ export function serializeState(state: PanelState): string {
 export function parseState(path: string, search: string): Partial<PanelState> {
   const result: Partial<PanelState> = {};
   const segment = path.split("/").filter((part) => part !== "")[0];
-  if (segment === "overview" || segment === "detail" || segment === "correction") {
+  if (
+    segment === "overview" ||
+    segment === "detail" ||
+    segment === "correction" ||
+    segment === "transfer"
+  ) {
     result.view = segment;
   } else if (segment === "followup") {
     // The follow-ups are part of the correction view.

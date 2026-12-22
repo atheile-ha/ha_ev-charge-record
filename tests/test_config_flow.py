@@ -138,7 +138,12 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == TITLE
-    assert result["data"] == {"wallbox_seq": 0, "vehicle_seq": 0, **EXPECTED_HUB_SETTINGS}
+    assert result["data"] == {
+        "wallbox_seq": 0,
+        "vehicle_seq": 0,
+        "data_transfer_enabled": False,
+        **EXPECTED_HUB_SETTINGS,
+    }
     assert result["options"] == {}
 
 
@@ -1383,3 +1388,57 @@ async def test_reconfigure_accepts_a_local_http_geocoding_service(hass: HomeAssi
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
+
+
+async def _reconfigure_settings(
+    hass: HomeAssistant, entry: MockConfigEntry, **changes: Any
+) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "update_interval_s": 30,
+            "solar_valuation": "feed_in_tariff",
+            "geocoding_enabled": False,
+            "geocoding_url": "https://nominatim.openstreetmap.org/reverse",
+            "estimate_uncertain_threshold_pct": 5,
+            "grid_power_inverted": False,
+            "notifications": {},
+            **changes,
+        },
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+
+
+async def test_the_backup_switch_is_off_until_it_is_switched_on(hass: HomeAssistant) -> None:
+    """The global settings offer the switch of the backup tab, preset to off."""
+    entry = await _setup_hub(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    )
+    keys = {str(key): key for key in result["data_schema"].schema}
+    assert keys["data_transfer_enabled"].default() is False
+
+    await _reconfigure_settings(hass, entry)
+
+    assert entry.data["data_transfer_enabled"] is False
+
+
+async def test_the_backup_switch_can_be_switched_on_and_stays_on(hass: HomeAssistant) -> None:
+    entry = await _setup_hub(hass)
+
+    await _reconfigure_settings(hass, entry, data_transfer_enabled=True)
+    assert entry.data["data_transfer_enabled"] is True
+
+    # Saving the settings again without touching the switch keeps it.
+    await _reconfigure_settings(hass, entry, update_interval_s=45)
+    assert entry.data["data_transfer_enabled"] is True
+    assert entry.data["update_interval_s"] == 45
+
+    await _reconfigure_settings(hass, entry, data_transfer_enabled=False)
+    assert entry.data["data_transfer_enabled"] is False

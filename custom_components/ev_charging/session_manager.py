@@ -881,6 +881,11 @@ class SessionManager:
         return self._wallbox_subentry.subentry_id if self._wallbox_subentry else None
 
     @property
+    def has_running_session(self) -> bool:
+        """Whether a session of the wallbox or of a vehicle is being captured."""
+        return self._session is not None or bool(self._vehicle_sessions)
+
+    @property
     def vehicle_contexts(self) -> list[VehicleContext]:
         """Return every configured vehicle, active or not."""
         return list(self._vehicles.values())

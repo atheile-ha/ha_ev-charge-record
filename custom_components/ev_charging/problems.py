@@ -6,6 +6,8 @@ harmless and leave no journal entry; only an actual change is journaled.
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
@@ -100,6 +102,14 @@ def async_create_role_removed_issue(
         translation_placeholders={"role": role_name, "subentry_title": subentry_title},
     ):
         journal.add(hass, JOURNAL_SOURCE_REMOVED, subentry_id=subentry_id, role=role_name)
+
+
+def async_clear_issues_of_entries(hass: HomeAssistant, entry_ids: Collection[str]) -> None:
+    """Clear every issue of the integration that names one of the given entry or subentry ids."""
+    registry = ir.async_get(hass)
+    for domain, issue_id in list(registry.issues):
+        if domain == DOMAIN and any(entry_id in issue_id for entry_id in entry_ids):
+            _delete_issue(hass, issue_id)
 
 
 def async_clear_role_removed_issue(

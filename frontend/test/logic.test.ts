@@ -395,3 +395,25 @@ describe("allowedViews and effectiveView", () => {
     expect(effectiveView("correction", false)).toBe("overview");
   });
 });
+
+describe("the backup view", () => {
+  it("is offered to administrators while it is switched on", () => {
+    expect(allowedViews(true, true)).toEqual(["overview", "detail", "correction", "transfer"]);
+    expect(allowedViews(true, false)).toEqual(["overview", "detail", "correction"]);
+    expect(allowedViews(true)).toEqual(["overview", "detail", "correction"]);
+  });
+
+  it("is never offered to other users, switched on or not", () => {
+    expect(allowedViews(false, true)).toEqual(["overview", "detail"]);
+    expect(effectiveView("transfer", false, true)).toBe("overview");
+  });
+
+  it("falls back to the overview while the switch is off", () => {
+    expect(effectiveView("transfer", true, false)).toBe("overview");
+    expect(effectiveView("transfer", true, true)).toBe("transfer");
+  });
+
+  it("is opened by its address", () => {
+    expect(parseState("/transfer", "")).toEqual({ view: "transfer" });
+  });
+});

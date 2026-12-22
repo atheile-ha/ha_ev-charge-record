@@ -17,6 +17,7 @@
           "geocoding_url": "Geocoding URL",
           "geocoding_contact": "Geocoding contact",
           "estimate_uncertain_threshold_pct": "Uncertain estimate threshold (%)",
+          "data_transfer_enabled": "Backup tab",
           "grid_power": "Grid power",
           "grid_power_inverted": "Grid power inverted",
           "grid_import": "Grid import",
@@ -33,6 +34,7 @@
           "geocoding_url": "The geocoding service endpoint. Preset to Nominatim, freely changeable",
           "geocoding_contact": "Sent as the contact in the User-Agent. Required while geocoding is enabled",
           "estimate_uncertain_threshold_pct": "Below this state-of-charge delta, an estimate counts as uncertain",
+          "data_transfer_enabled": "Show the backup tab with export and import in the panel, for administrators only",
           "grid_power": "Entity reporting the grid balance, positive on import, negative for export. Alternative to grid import and grid export",
           "grid_power_inverted": "Enable if the entity reports import as a negative value",
           "grid_import": "Entity reporting grid import, always positive. Alternative to grid power",
@@ -701,7 +703,34 @@
         "merge_violation_charge_type_differs": "The charge types differ.",
         "merge_violation_card_differs": "The cards differ.",
         "merge_violation_address_differs": "The addresses differ.",
-        "merge_violation_year_differs": "The sessions belong to different years."
+        "merge_violation_year_differs": "The sessions belong to different years.",
+        "view_transfer": "Backup",
+        "transfer_export_heading": "Export",
+        "transfer_export_notice": "The file contains vehicle identifiers, VINs, card ids and addresses in plain text. Keep it private and do not share it.",
+        "transfer_export_button": "Download export file",
+        "transfer_export_done": "The export file was created.",
+        "transfer_import_heading": "Import",
+        "transfer_import_hint": "Choose an export file. The import replaces the settings, the wallbox, the vehicles and all sessions on this instance. Nothing is changed before you confirm.",
+        "transfer_summary_heading": "The file contains",
+        "transfer_summary_wallboxes": "Wallboxes: {count}",
+        "transfer_summary_vehicles": "Vehicles: {count}",
+        "transfer_summary_sessions": "Sessions: {count}",
+        "transfer_summary_year": "{year}: {count} sessions",
+        "transfer_summary_replace": "{count} existing sessions on this instance will be replaced.",
+        "transfer_summary_unresolved": "{count} entity roles refer to entities that do not exist here. They appear as repairs after the import.",
+        "transfer_confirm_button": "Replace data and import",
+        "transfer_cancel_button": "Cancel",
+        "transfer_import_done": "The import is complete.",
+        "transfer_error_disabled": "The backup function is switched off in the integration settings.",
+        "transfer_error_not_loaded": "The integration is not loaded.",
+        "transfer_error_too_large": "The file is too large. The limit is about 3.5 MB.",
+        "transfer_error_invalid_format": "This is not an export file of this integration.",
+        "transfer_error_newer_schema": "The file was written by a newer version of the integration.",
+        "transfer_error_invalid_content": "The file is incomplete or contains invalid values. Nothing was changed.",
+        "transfer_error_duplicate_id": "The file contains an id more than once. Nothing was changed.",
+        "transfer_error_session_running": "A charging session is running. Import after it has ended.",
+        "transfer_error_failed": "The import stopped. Copies of the session files with the ending .bak are in the .storage folder.",
+        "transfer_error_unknown": "The action failed."
       }
     }
   },
@@ -848,8 +877,8 @@
       "description": "The notification target \"{target}\" no longer exists in Home Assistant. Notifications continue to the other target and as persistent notifications. Restore the target, or choose another one in the notifications of the global settings."
     },
     "role_entity_removed": {
-      "title": "Assigned entity removed",
-      "description": "The entity assigned to the {role} role of \"{subentry_title}\" was removed from the entity registry. Assign a new entity to this role."
+      "title": "Assigned entity not found",
+      "description": "The entity assigned to the {role} role of \"{subentry_title}\" does not exist. It was removed, or it is missing on this instance after an import. Assign an entity to this role."
     },
     "role_unit_changed": {
       "title": "Unit changed",

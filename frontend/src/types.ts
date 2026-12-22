@@ -126,3 +126,13 @@ export interface Vehicle {
   model: string | null;
   cards: VehicleCard[];
 }
+
+// What an export file holds and what importing it would change here.
+export interface TransferSummary {
+  vehicles: number;
+  wallboxes: number;
+  sessions: number;
+  sessions_by_year: { year: number; count: number }[];
+  unresolved_roles: number;
+  replaced_sessions: number;
+}

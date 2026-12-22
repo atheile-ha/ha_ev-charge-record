@@ -12,7 +12,8 @@ from custom_components.ev_charging.const import (
 )
 from custom_components.ev_charging.models import EntityRole, Vehicle, Wallbox
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import (
@@ -49,6 +50,7 @@ CURRENT_DATA = {
     "notify_on_external_end": True,
     "notify_on_error": True,
     "notify_on_followup": False,
+    "data_transfer_enabled": False,
 }
 
 
@@ -93,7 +95,7 @@ async def test_migrate_entry_adds_hub_settings(hass: HomeAssistant) -> None:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 7
+    assert entry.version == 8
     assert entry.minor_version == 1
     assert entry.data == CURRENT_DATA
 
@@ -116,7 +118,7 @@ async def test_migrate_entry_v2_adds_grid_and_price_roles(hass: HomeAssistant) -
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 7
+    assert entry.version == 8
     assert entry.data == CURRENT_DATA
 
 
@@ -338,7 +340,7 @@ async def test_migrate_entry_discards_stored_state_mappings(hass: HomeAssistant)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 7
+    assert entry.version == 8
     wallbox_data = next(
         sub.data for sub in entry.subentries.values() if sub.subentry_type == SUBENTRY_TYPE_WALLBOX
     )
@@ -394,7 +396,7 @@ async def test_migrate_entry_v4_adds_the_direct_read_settings_once(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 7
+    assert entry.version == 8
     wallbox_data = next(
         sub.data for sub in entry.subentries.values() if sub.subentry_type == SUBENTRY_TYPE_WALLBOX
     )
@@ -494,3 +496,121 @@ async def test_an_entry_of_a_newer_version_is_not_loaded(hass: HomeAssistant) ->
     assert entry.state is ConfigEntryState.MIGRATION_ERROR
     assert entry.version == 99
     assert entry.data == {}
+
+
+async def test_an_entry_of_version_7_gains_the_backup_switch_switched_off(
+    hass: HomeAssistant,
+) -> None:
+    """The migration adds the switch of the backup tab, switched off, and keeps the rest."""
+    data = {k: v for k, v in CURRENT_DATA.items() if k != "data_transfer_enabled"}
+    data["update_interval_s"] = 45
+    entry = MockConfigEntry(domain=DOMAIN, title=TITLE, data=data, version=7, minor_version=1)
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.version == 8
+    assert entry.data["data_transfer_enabled"] is False
+    assert entry.data["update_interval_s"] == 45
+
+
+def _wallbox_entry(hass: HomeAssistant, charge_power: EntityRole) -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=TITLE,
+        data=CURRENT_DATA,
+        version=8,
+        minor_version=1,
+        subentries_data=[
+            {
+                "data": _wallbox_subentry_data(charge_power=charge_power),
+                "subentry_type": SUBENTRY_TYPE_WALLBOX,
+                "title": "Carport",
+                "unique_id": None,
+            }
+        ],
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+def _role_issue(hass: HomeAssistant, entry: MockConfigEntry) -> ir.IssueEntry | None:
+    subentry = next(iter(entry.subentries.values()))
+    issue_id = problems.role_removed_issue_id(subentry.subentry_id, "charge_power")
+    return ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+
+
+async def test_a_role_whose_registry_entry_is_gone_at_setup_raises_the_issue(
+    hass: HomeAssistant,
+) -> None:
+    """The issue stays: nothing removes the entity while the integration runs."""
+    entry = _wallbox_entry(
+        hass,
+        EntityRole(entity_id="sensor.gone", registry_entry_id="no-such-registry-entry", unit="kW"),
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    issue = _role_issue(hass, entry)
+    assert issue is not None
+    assert issue.active
+
+
+async def test_a_role_without_a_registry_entry_and_without_an_entity_raises_the_issue(
+    hass: HomeAssistant,
+) -> None:
+    entry = _wallbox_entry(hass, EntityRole(entity_id="sensor.not_here", unit="kW"))
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert _role_issue(hass, entry) is not None
+
+
+async def test_a_role_without_a_registry_entry_is_fine_while_its_entity_has_a_state(
+    hass: HomeAssistant,
+) -> None:
+    hass.states.async_set("sensor.yaml_power", "1.5", {"unit_of_measurement": "kW"})
+    entry = _wallbox_entry(hass, EntityRole(entity_id="sensor.yaml_power", unit="kW"))
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert _role_issue(hass, entry) is None
+
+
+async def test_a_role_without_a_registry_entry_is_judged_once_home_assistant_has_started(
+    hass: HomeAssistant,
+) -> None:
+    """An entity of another integration that is not there yet is no missing entity."""
+    hass.set_state(CoreState.starting)
+    entry = _wallbox_entry(hass, EntityRole(entity_id="sensor.late_power", unit="kW"))
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _role_issue(hass, entry) is None
+
+    hass.states.async_set("sensor.late_power", "1.5", {"unit_of_measurement": "kW"})
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+
+    assert _role_issue(hass, entry) is None
+
+
+async def test_a_role_that_is_still_missing_when_home_assistant_has_started_raises_the_issue(
+    hass: HomeAssistant,
+) -> None:
+    hass.set_state(CoreState.starting)
+    entry = _wallbox_entry(hass, EntityRole(entity_id="sensor.never_comes", unit="kW"))
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _role_issue(hass, entry) is None
+
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+
+    assert _role_issue(hass, entry) is not None

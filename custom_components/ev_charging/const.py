@@ -3,7 +3,7 @@
 DOMAIN = "ev_charging"
 
 # Version of the hub config entry written by the config flow.
-CONFIG_ENTRY_VERSION = 7
+CONFIG_ENTRY_VERSION = 8
 CONFIG_ENTRY_MINOR_VERSION = 1
 
 # Brand name, used as the config entry title. Brand names are not translated.
@@ -24,6 +24,9 @@ def store_key_sessions(year: int) -> str:
 # even after the subentry that held it was removed.
 CONF_WALLBOX_SEQUENCE = "wallbox_seq"
 CONF_VEHICLE_SEQUENCE = "vehicle_seq"
+# Switch of the backup tab. Kept in the hub entry data beside the sequence
+# numbers; it is not a hub setting and never part of an export file.
+CONF_DATA_TRANSFER_ENABLED = "data_transfer_enabled"
 
 SUBENTRY_TYPE_WALLBOX = "wallbox"
 SUBENTRY_TYPE_VEHICLE = "vehicle"
@@ -528,6 +531,27 @@ MAX_LIST_LIMIT = 500
 
 # WebSocket command for the live card.
 WS_LIVE_SUBSCRIBE = "ev_charging/live/subscribe"
+
+# Export and import of the configuration and the sessions.
+TRANSFER_FORMAT = "ev_charging_export"
+TRANSFER_SCHEMA_VERSION = 1
+# The file travels in one WebSocket message, which the server closes the
+# connection on above 4 MiB. The file stays below that, with room for the
+# message around it. A larger export is refused, a larger file is not read.
+TRANSFER_MAX_BYTES = 3_500_000
+WS_TRANSFER_STATUS = "ev_charging/transfer/status"
+WS_TRANSFER_EXPORT = "ev_charging/transfer/export"
+WS_TRANSFER_IMPORT = "ev_charging/transfer/import"
+# Stable keys of the reasons an export or import is refused.
+TRANSFER_ERROR_DISABLED = "transfer_disabled"
+TRANSFER_ERROR_NOT_LOADED = "transfer_not_loaded"
+TRANSFER_ERROR_TOO_LARGE = "transfer_too_large"
+TRANSFER_ERROR_INVALID_FORMAT = "transfer_invalid_format"
+TRANSFER_ERROR_NEWER_SCHEMA = "transfer_newer_schema"
+TRANSFER_ERROR_INVALID_CONTENT = "transfer_invalid_content"
+TRANSFER_ERROR_DUPLICATE_ID = "transfer_duplicate_id"
+TRANSFER_ERROR_SESSION_RUNNING = "transfer_session_running"
+TRANSFER_ERROR_FAILED = "transfer_failed"
 
 # Repair issue translation keys.
 ISSUE_ROLE_ENTITY_REMOVED = "role_entity_removed"

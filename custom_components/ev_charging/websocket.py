@@ -9,11 +9,11 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
-from . import corrections, journal
+from . import corrections, journal, transfer
 from .const import (
     CURRENT_TYPES,
     DEFAULT_RECENT_LIMIT,
@@ -24,7 +24,12 @@ from .const import (
     SESSION_STATUS_FLAGGED,
     SESSION_STATUS_FOLLOWUP_OPEN,
     SUBENTRY_TYPE_VEHICLE,
+    TRANSFER_ERROR_DISABLED,
+    TRANSFER_ERROR_NOT_LOADED,
     WS_LIVE_SUBSCRIBE,
+    WS_TRANSFER_EXPORT,
+    WS_TRANSFER_IMPORT,
+    WS_TRANSFER_STATUS,
 )
 from .corrections import NON_NEGATIVE, PERCENT, cv_offset_datetime
 from .models import Session, Vehicle
@@ -110,6 +115,9 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_sessions_correct_vehicle)
     websocket_api.async_register_command(hass, ws_sessions_create)
     websocket_api.async_register_command(hass, ws_sessions_merge)
+    websocket_api.async_register_command(hass, ws_transfer_status)
+    websocket_api.async_register_command(hass, ws_transfer_export)
+    websocket_api.async_register_command(hass, ws_transfer_import)
 
 
 @websocket_api.websocket_command(
@@ -529,3 +537,115 @@ async def ws_sessions_merge(
     connection.send_result(
         msg["id"], {"session": _payload(merged), "violations": [], "missing_odometer": []}
     )
+
+
+# ------------------------------------------------------------ export and import
+
+
+def _send_transfer_error(
+    connection: websocket_api.ActiveConnection, msg_id: int, err: transfer.TransferError
+) -> None:
+    """Answer a refused export or import with the stable reason key as the error code."""
+    connection.send_error(msg_id, err.code, err.detail or err.code)
+
+
+def _transfer_entry(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> ConfigEntry | None:
+    """Return the loaded entry if the backup tab is switched on, else answer with the reason."""
+    entry = transfer.get_entry(hass)
+    if not transfer.is_enabled(entry):
+        connection.send_error(msg["id"], TRANSFER_ERROR_DISABLED, TRANSFER_ERROR_DISABLED)
+        return None
+    if entry is None or entry.state is not ConfigEntryState.LOADED:
+        connection.send_error(msg["id"], TRANSFER_ERROR_NOT_LOADED, TRANSFER_ERROR_NOT_LOADED)
+        return None
+    return entry
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_TRANSFER_STATUS})
+@callback
+def ws_transfer_status(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Tell whether the backup tab is switched on. Nothing else is revealed."""
+    connection.send_result(msg["id"], {"enabled": transfer.is_enabled(transfer.get_entry(hass))})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_TRANSFER_EXPORT})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_transfer_export(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return the export file: settings, wallbox, vehicles and all sessions."""
+    entry = _transfer_entry(hass, connection, msg)
+    if entry is None:
+        return
+    try:
+        data = await transfer.async_build_export(hass, entry)
+    except transfer.TransferError as err:
+        _send_transfer_error(connection, msg["id"], err)
+        return
+    _journal_write(
+        hass,
+        connection,
+        msg,
+        session_ids=[],
+        vehicles=sum(
+            1 for item in data["config"]["subentries"] if item["type"] == SUBENTRY_TYPE_VEHICLE
+        ),
+        sessions=sum(len(items) for items in data["sessions"].values()),
+    )
+    connection.send_result(msg["id"], {"file": data})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_TRANSFER_IMPORT,
+        vol.Required("file"): dict,
+        vol.Optional("confirm", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_transfer_import(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Check an export file and, with confirm, replace the stored data by its content.
+
+    Without confirm nothing is written and the result is the summary of what
+    the file holds and what an import would change.
+    """
+    entry = _transfer_entry(hass, connection, msg)
+    if entry is None:
+        return
+    try:
+        parsed = await hass.async_add_executor_job(_check_file, msg["file"])
+        plan = await transfer.async_plan_import(hass, parsed)
+        summary = transfer.summarize_plan(parsed, plan)
+        if not msg["confirm"]:
+            connection.send_result(msg["id"], {"summary": summary, "imported": False})
+            return
+        await transfer.async_import(hass, entry, parsed, plan)
+    except transfer.TransferError as err:
+        _send_transfer_error(connection, msg["id"], err)
+        return
+    _journal_write(
+        hass,
+        connection,
+        msg,
+        session_ids=[],
+        vehicles=summary["vehicles"],
+        wallboxes=summary["wallboxes"],
+        sessions=summary["sessions"],
+        unresolved_roles=summary["unresolved_roles"],
+        replaced_sessions=summary["replaced_sessions"],
+    )
+    connection.send_result(msg["id"], {"summary": summary, "imported": True})
+
+
+def _check_file(data: dict[str, Any]) -> transfer.ParsedExport:
+    """Check the size and the content of an export file. Runs in the executor."""
+    transfer.check_size(data)
+    return transfer.parse_export(data)

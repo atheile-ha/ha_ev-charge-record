@@ -12,14 +12,16 @@ from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.start import async_at_started
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from . import efficiency, journal, mappings, problems, resolver, services, store, websocket
 from .const import (
+    CONF_DATA_TRANSFER_ENABLED,
     CONF_VEHICLE_SEQUENCE,
     CONF_WALLBOX_SEQUENCE,
     CONFIG_ENTRY_VERSION,
@@ -119,13 +121,30 @@ def _watch_roles(
                 hass, subentry_id=subentry_id, role_name=role_name, subentry_title=subentry_title
             )
 
-        unsub = resolver.async_track_role_registry(hass, role, on_removed=_on_removed)
-        if unsub is not None:
-            unsub_listeners.append(unsub)
+        if role.registry_entry_id is None:
+            # Without a registry entry the entity is looked for by its entity_id,
+            # once Home Assistant has started and every integration has set up.
+            @callback
+            def _check_present(
+                _hass: HomeAssistant,
+                role: EntityRole = role,
+                role_name: str = role_name,
+                on_removed: Callable[[], None] = _on_removed,
+            ) -> None:
+                if resolver.entity_exists(hass, role.entity_id):
+                    problems.async_clear_role_removed_issue(
+                        hass, subentry_id=subentry_id, role_name=role_name
+                    )
+                else:
+                    on_removed()
+
+            unsub_listeners.append(async_at_started(hass, _check_present))
         else:
-            problems.async_clear_role_removed_issue(
-                hass, subentry_id=subentry_id, role_name=role_name
-            )
+            # A role whose registry entry is already gone raises the issue
+            # right away and keeps it.
+            unsub = resolver.async_track_role_registry(hass, role, on_removed=_on_removed)
+            if unsub is not None:
+                unsub_listeners.append(unsub)
 
         if has_unit:
             problems.check_role_unit(
@@ -420,6 +439,20 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.info(
             "Migrated ev_charging config entry %s from version %s to 7.1, adding the "
             "notification of a session start at its default",
+            entry.entry_id,
+            from_version,
+        )
+
+    if entry.version == 7:
+        from_version = f"{entry.version}.{entry.minor_version}"
+        data = {
+            **entry.data,
+            CONF_DATA_TRANSFER_ENABLED: entry.data.get(CONF_DATA_TRANSFER_ENABLED, False),
+        }
+        hass.config_entries.async_update_entry(entry, data=data, version=8, minor_version=1)
+        _LOGGER.info(
+            "Migrated ev_charging config entry %s from version %s to 8.1, adding the backup "
+            "tab switch, switched off",
             entry.entry_id,
             from_version,
         )

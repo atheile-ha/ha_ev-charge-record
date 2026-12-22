@@ -2,6 +2,26 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The "Backup" tab of the panel exports the settings, the wallbox, the vehicles and all charging sessions to a file and imports such a file, for administrators; it appears once "Backup tab" is switched on in the global settings
+- The import replaces the settings, the wallbox, the vehicles and the sessions, is refused while a charging session is running, and copies the session files aside first
+- The import checks the whole file before it writes anything and refuses a file with invalid sessions, cards or settings
+- The panel reloads its data after an import
+- Entity roles of an imported file are resolved by their entity ID; roles without an entity on the instance are reported as repairs
+
+### Changed
+
+- Config entry schema version 8: the switch "Backup tab", off for existing entries
+- The repair for a missing role entity reads "Assigned entity not found" and also covers entities that never existed on the instance
+
+### Fixed
+
+- A role whose registry entry was gone at startup raised no repair
+- A role without a registry entry whose entity does not exist raised no repair
+
 ## [0.6.8] - 2026-12-21
 
 ### Added

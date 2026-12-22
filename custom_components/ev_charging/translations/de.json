@@ -17,6 +17,7 @@
           "geocoding_url": "Geocoding-URL",
           "geocoding_contact": "Geocoding-Kontaktangabe",
           "estimate_uncertain_threshold_pct": "Schwelle für unsichere Schätzung (%)",
+          "data_transfer_enabled": "Datensicherung",
           "grid_power": "Netzsaldo",
           "grid_power_inverted": "Netzsaldo umgekehrt",
           "grid_import": "Netzbezug",
@@ -33,6 +34,7 @@
           "geocoding_url": "Der Geocoding-Dienst. Voreingestellt auf Nominatim, frei änderbar",
           "geocoding_contact": "Wird als Kontaktangabe im User-Agent übermittelt. Erforderlich, solange Geocoding aktiv ist",
           "estimate_uncertain_threshold_pct": "Unterhalb dieses SOC-Unterschieds gilt eine Schätzung als unsicher",
+          "data_transfer_enabled": "Reiter „Datensicherung“ mit Export und Import im Panel anzeigen, nur für Administratoren",
           "grid_power": "Entität mit dem Netzsaldo, positiv bei Bezug, negativ bei Einspeisung. Alternative zu Netzbezug und Netzeinspeisung",
           "grid_power_inverted": "Aktivieren, wenn die Entität Bezug als negativen Wert meldet",
           "grid_import": "Entität mit dem Netzbezug, stets positiv. Alternative zum Netzsaldo",
@@ -701,7 +703,34 @@
         "merge_violation_charge_type_differs": "Die Ladearten unterscheiden sich.",
         "merge_violation_card_differs": "Die Karten unterscheiden sich.",
         "merge_violation_address_differs": "Die Adressen unterscheiden sich.",
-        "merge_violation_year_differs": "Die Ladevorgänge gehören zu verschiedenen Jahren."
+        "merge_violation_year_differs": "Die Ladevorgänge gehören zu verschiedenen Jahren.",
+        "view_transfer": "Datensicherung",
+        "transfer_export_heading": "Export",
+        "transfer_export_notice": "Die Datei enthält Fahrzeugkennungen, Fahrgestellnummern, Kartenkennungen und Adressen im Klartext. Vertraulich aufbewahren und nicht weitergeben.",
+        "transfer_export_button": "Exportdatei herunterladen",
+        "transfer_export_done": "Die Exportdatei wurde erstellt.",
+        "transfer_import_heading": "Import",
+        "transfer_import_hint": "Exportdatei auswählen. Der Import ersetzt die Einstellungen, die Wallbox, die Fahrzeuge und alle Ladevorgänge dieser Instanz. Vor der Bestätigung wird nichts geändert.",
+        "transfer_summary_heading": "Die Datei enthält",
+        "transfer_summary_wallboxes": "Wallboxen: {count}",
+        "transfer_summary_vehicles": "Fahrzeuge: {count}",
+        "transfer_summary_sessions": "Ladevorgänge: {count}",
+        "transfer_summary_year": "{year}: {count} Ladevorgänge",
+        "transfer_summary_replace": "{count} vorhandene Ladevorgänge dieser Instanz werden ersetzt.",
+        "transfer_summary_unresolved": "{count} Entitätsrollen verweisen auf Entitäten, die hier nicht vorhanden sind. Sie erscheinen nach dem Import als Reparaturen.",
+        "transfer_confirm_button": "Daten ersetzen und importieren",
+        "transfer_cancel_button": "Abbrechen",
+        "transfer_import_done": "Der Import ist abgeschlossen.",
+        "transfer_error_disabled": "Die Datensicherung ist in den Einstellungen der Integration ausgeschaltet.",
+        "transfer_error_not_loaded": "Die Integration ist nicht geladen.",
+        "transfer_error_too_large": "Die Datei ist zu groß. Die Obergrenze liegt bei etwa 3,5 MB.",
+        "transfer_error_invalid_format": "Das ist keine Exportdatei dieser Integration.",
+        "transfer_error_newer_schema": "Die Datei stammt von einer neueren Version der Integration.",
+        "transfer_error_invalid_content": "Die Datei ist unvollständig oder enthält ungültige Werte. Es wurde nichts geändert.",
+        "transfer_error_duplicate_id": "Die Datei enthält eine Kennung mehrfach. Es wurde nichts geändert.",
+        "transfer_error_session_running": "Es läuft ein Ladevorgang. Nach dessen Ende importieren.",
+        "transfer_error_failed": "Der Import wurde abgebrochen. Kopien der Sessiondateien mit der Endung .bak liegen im Verzeichnis .storage.",
+        "transfer_error_unknown": "Die Aktion ist fehlgeschlagen."
       }
     }
   },
@@ -851,8 +880,8 @@
       "description": "Das Benachrichtigungsziel „{target}“ existiert in Home Assistant nicht mehr. Benachrichtigungen gehen weiter an das andere Ziel und als persistente Benachrichtigung. Das Ziel wiederherstellen oder in den Benachrichtigungen der globalen Einstellungen ein anderes wählen."
     },
     "role_entity_removed": {
-      "title": "Zugeordnete Entität entfernt",
-      "description": "Die der Rolle {role} von \"{subentry_title}\" zugeordnete Entität wurde aus der Entity Registry entfernt. Der Rolle eine neue Entität zuordnen."
+      "title": "Zugeordnete Entität nicht gefunden",
+      "description": "Die der Rolle {role} von \"{subentry_title}\" zugeordnete Entität ist nicht vorhanden. Sie wurde entfernt oder fehlt nach einem Import auf dieser Instanz. Der Rolle eine Entität zuordnen."
     },
     "role_unit_changed": {
       "title": "Einheit geändert",

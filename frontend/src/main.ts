@@ -5,12 +5,14 @@ import { EvChargingPanelCard } from "./ev-charging-panel-card";
 import { EvChargingPanelView } from "./ev-charging-panel-view";
 import { EvChargingRecentCard, EvChargingRecentCardEditor } from "./ev-charging-recent-card";
 import { EvChargingSessionList } from "./ev-charging-session-list";
+import { EvChargingTransfer } from "./ev-charging-transfer";
 import { keepDefined } from "./registry";
 
 keepDefined(
   [
     ["ev-charging-panel-view", EvChargingPanelView],
     ["ev-charging-session-list", EvChargingSessionList],
+    ["ev-charging-transfer", EvChargingTransfer],
     ["ev-charging-panel", EvChargingPanel],
     ["ev-charging-panel-card", EvChargingPanelCard],
     ["ev-charging-recent-card", EvChargingRecentCard],

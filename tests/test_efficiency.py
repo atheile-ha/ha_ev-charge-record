@@ -267,6 +267,40 @@ async def test_the_cached_factors_are_shown_after_a_restart(
     assert _state(hass, entry, "v001", "dc") == 1.0
 
 
+async def test_a_new_factor_leaves_a_stored_estimate_untouched(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """The estimate of a stored session keeps the factor of the time it was formed."""
+    estimate = _session(
+        9,
+        location="external",
+        charge_type_source=CHARGE_TYPE_SOURCE_ENTITY,
+        energy_raw_kwh=20.4,
+        energy_measured_kwh=None,
+        energy_estimated_kwh=22.44,
+        energy_kwh=22.44,
+        status="complete",
+    )
+    year = await _seed(hass, [*_sessions(), estimate])
+    entry, _manager = await _setup(hass, vehicles=(_glb(),))
+    await efficiency.async_recompute(hass)
+    assert _state(hass, entry, "v001", "ac") == pytest.approx(1.12)
+    before = await _stored(hass, year)
+
+    outliers = [
+        replace(session, plug_start=session.plug_start.replace("2026", str(year)))
+        for session in (_session(5, ratio=3.0), _session(6, ratio=3.0))
+    ]
+    await SessionYearStore(hass, year).async_update(lambda current: [*current, *outliers])
+    await efficiency.async_recompute(hass)
+
+    assert _state(hass, entry, "v001", "ac") == pytest.approx(1.2)
+    stored = [session for session in await _stored(hass, year) if session.id == estimate.id]
+    assert stored == [session for session in before if session.id == estimate.id]
+    assert stored[0].energy_estimated_kwh == 22.44
+    assert stored[0].energy_kwh == 22.44
+
+
 async def test_a_newly_stored_session_recomputes_the_factors(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, hass_storage: dict[str, Any]
 ) -> None:

@@ -7,6 +7,7 @@ import {
   correctVehicle,
   createSession,
   deleteSession,
+  getTransferStatus,
   listOpenSessions,
   listVehicles,
   listYear,
@@ -98,6 +99,7 @@ const VIEWS: { id: ViewId; label: TextKey }[] = [
   { id: "overview", label: "view_overview" },
   { id: "detail", label: "view_detail" },
   { id: "correction", label: "view_correction" },
+  { id: "transfer", label: "view_transfer" },
 ];
 const LOCATIONS: SessionLocation[] = ["home", "home_no_wallbox", "external"];
 const CHARGE_TYPES: ChargeType[] = ["ac", "dc", "unknown"];
@@ -129,6 +131,7 @@ export class EvChargingPanelView extends LitElement {
   @state() private _years: number[] = [];
   @state() private _vehicles: Vehicle[] = [];
   @state() private _failed = false;
+  @state() private _transferEnabled = false;
   @state() private _metric: Metric = "energy";
 
   @state() private _openSessions?: Session[];
@@ -290,6 +293,15 @@ export class EvChargingPanelView extends LitElement {
     } catch (error) {
       this._fail(error, silent);
     }
+    // The backup tab is only offered to administrators; for everyone else
+    // the switch is not even asked for.
+    if (hass.user?.is_admin === true) {
+      try {
+        this._transferEnabled = await getTransferStatus(hass);
+      } catch {
+        this._transferEnabled = false;
+      }
+    }
   }
 
   private async _loadYear(hass: HomeAssistant, year: number, silent: boolean): Promise<void> {
@@ -342,7 +354,7 @@ export class EvChargingPanelView extends LitElement {
 
   // The view shown to this user; the correction view only for administrators.
   private _view(state: PanelState): ViewId {
-    return effectiveView(state.view, this.hass?.user?.is_admin === true);
+    return effectiveView(state.view, this.hass?.user?.is_admin === true, this._transferEnabled);
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -356,6 +368,18 @@ export class EvChargingPanelView extends LitElement {
     const t = this._t;
     if (!t) {
       return html`<div class="spinner" role="progressbar"></div>`;
+    }
+    if (this._view(state) === "transfer") {
+      return html`
+        <div class="view">
+          ${this._renderTabs(t, state)}
+          <ev-charging-transfer
+            .hass=${this.hass}
+            .t=${t}
+            @ev-data-replaced=${() => this._retry()}
+          ></ev-charging-transfer>
+        </div>
+      `;
     }
     return html`
       <div class="view">
@@ -384,7 +408,7 @@ export class EvChargingPanelView extends LitElement {
 
   private _renderTabs(t: Translate, state: PanelState): TemplateResult {
     const shown = this._view(state);
-    const allowed = allowedViews(this.hass?.user?.is_admin === true);
+    const allowed = allowedViews(this.hass?.user?.is_admin === true, this._transferEnabled);
     return html`<nav class="tabs">
       ${VIEWS.filter((view) => allowed.includes(view.id)).map(
         (view) => html`<button

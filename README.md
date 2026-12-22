@@ -10,6 +10,7 @@ Home Assistant integration that records charging sessions of electric vehicles: 
 - Records sessions at home without a wallbox and on the road, also several at the same time, with the address of the charging location
 - Follow-up entry of missing values and correction of stored sessions
 - Notifications on start, end and charging errors
+- Export and import of the settings and all charging sessions
 - Panel for the history, cards for the dashboard
 
 The integration only records. It does not control the wallbox or the vehicle.
@@ -64,6 +65,8 @@ For the RFID card, always enter the complete serial number printed on the card, 
 
 **Panel "EV Charging"** in the sidebar: overview with monthly and yearly totals, a detail list of all charging sessions and, for administrators, the "Correction" view for follow-up entry, editing, deleting and merging.
 
+**Backup** (administrators only): the "Backup" tab of the panel downloads the settings, the wallbox, the vehicles and all charging sessions as one file and restores them from such a file on another instance or after a reinstallation. The tab appears once "Backup tab" is switched on in the global settings. The file contains vehicle identification numbers, card identifiers and addresses in plain text, so keep it private. An import replaces everything on the instance and is refused while a charging session is running. Copies of the session files with the ending `.bak` are made in the `.storage` folder first. Entities that do not exist on the target instance are reported as repairs. The file is limited to about 3.5 MB.
+
 **Cards** for the dashboard, in the card picker:
 
 | Card | Content |
@@ -92,6 +95,7 @@ Further sensors are created but disabled by default.
 ## Data and privacy
 
 - All charging data is stored locally in Home Assistant and is part of the backup.
+- The export file of the backup tab contains vehicle identification numbers, card identifiers and addresses in plain text. It is created only on request of an administrator and is not stored anywhere.
 - When the integration is removed, the charging data is kept. To delete it completely, call `ev_charging.delete_all_data` first.
 - Vehicle identification number, card identifiers, addresses and coordinates appear in no entity.
 - The integration keeps a log of its events and decisions for the last 90 days. It is included in the diagnostics download of the integration (Settings → Devices & services → EV Charging → Download diagnostics). Vehicle identification number, card labels, addresses, coordinates and the geocoding contact are removed from it, and card identifiers are shortened to their last four characters.

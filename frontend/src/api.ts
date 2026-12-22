@@ -4,6 +4,7 @@ import type {
   MergeResult,
   Session,
   SessionLocation,
+  TransferSummary,
   Vehicle,
 } from "./types";
 
@@ -151,4 +152,33 @@ export function mergeSessions(
     odometer_km: odometerKm,
     dry_run: dryRun,
   });
+}
+
+// Whether the backup tab is switched on in the integration settings.
+export async function getTransferStatus(hass: HomeAssistant): Promise<boolean> {
+  const result = await hass.callWS<{ enabled: boolean }>({ type: "ev_charging/transfer/status" });
+  return result.enabled;
+}
+
+// The export file: settings, wallbox, vehicles and all sessions.
+export async function exportData(hass: HomeAssistant): Promise<Record<string, unknown>> {
+  const result = await hass.callWS<{ file: Record<string, unknown> }>({
+    type: "ev_charging/transfer/export",
+  });
+  return result.file;
+}
+
+// Without confirm nothing is written and the result is the summary of what
+// the file holds and what the import would change.
+export async function importData(
+  hass: HomeAssistant,
+  file: Record<string, unknown>,
+  confirm: boolean,
+): Promise<TransferSummary> {
+  const result = await hass.callWS<{ summary: TransferSummary }>({
+    type: "ev_charging/transfer/import",
+    file,
+    confirm,
+  });
+  return result.summary;
 }

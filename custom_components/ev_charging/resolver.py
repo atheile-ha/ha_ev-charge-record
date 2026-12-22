@@ -100,6 +100,13 @@ def resolve_entity_id(hass: HomeAssistant, role: EntityRole | None) -> str | Non
     return role.entity_id
 
 
+def entity_exists(hass: HomeAssistant, entity_id: str) -> bool:
+    """Whether an entity is known, by a registry entry or by a state."""
+    return er.async_get(hass).async_get(entity_id) is not None or (
+        hass.states.get(entity_id) is not None
+    )
+
+
 def resolve_current_unit(hass: HomeAssistant, role: EntityRole | None) -> str | None:
     """Return the current unit_of_measurement of a role's entity, if any."""
     entity_id = resolve_entity_id(hass, role)

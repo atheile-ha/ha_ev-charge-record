@@ -12,6 +12,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import (
     DOMAIN,
@@ -48,6 +49,31 @@ def _backup_store_file(path: str, old_major_version: int, old_minor_version: int
     if not os.path.exists(path):
         return
     shutil.copy2(path, f"{path}.v{old_major_version}.{old_minor_version}.bak")
+
+
+def _backup_session_files(storage_dir: str, suffix: str) -> int:
+    """Copy every session file aside under the given suffix, returning how many there were."""
+    if not os.path.isdir(storage_dir):
+        return 0
+    copied = 0
+    for filename in sorted(os.listdir(storage_dir)):
+        if _SESSIONS_FILENAME_RE.match(filename):
+            path = os.path.join(storage_dir, filename)
+            shutil.copy2(path, f"{path}.{suffix}.bak")
+            copied += 1
+    return copied
+
+
+async def async_backup_session_files(hass: HomeAssistant) -> int:
+    """Copy every existing session file aside before an import overwrites it.
+
+    The copies are named after the time of the import, so earlier copies stay.
+    Returns the number of files copied; raises if one cannot be copied.
+    """
+    suffix = f"import-{dt_util.now().strftime('%Y%m%dT%H%M%S')}"
+    return await hass.async_add_executor_job(
+        _backup_session_files, hass.config.path(".storage"), suffix
+    )
 
 
 class _MigratingStore(Store[dict[str, Any]]):

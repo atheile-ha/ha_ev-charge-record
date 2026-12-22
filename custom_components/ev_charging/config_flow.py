@@ -35,6 +35,7 @@ from . import mappings, resolver
 from .const import (
     CARD_TYPE_EMAID,
     CARD_TYPE_RFID,
+    CONF_DATA_TRANSFER_ENABLED,
     CONF_VEHICLE_SEQUENCE,
     CONF_WALLBOX_SEQUENCE,
     CONFIG_ENTRY_MINOR_VERSION,
@@ -261,6 +262,7 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
         data = {
             CONF_WALLBOX_SEQUENCE: 0,
             CONF_VEHICLE_SEQUENCE: 0,
+            CONF_DATA_TRANSFER_ENABLED: False,
             **HubSettings().to_dict(),
         }
         return self.async_create_entry(title=TITLE, data=data)
@@ -311,13 +313,22 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
                     },
                 )
                 return self.async_update_reload_and_abort(
-                    entry, data={**entry.data, **settings.to_dict()}
+                    entry,
+                    data={
+                        **entry.data,
+                        **settings.to_dict(),
+                        CONF_DATA_TRANSFER_ENABLED: bool(user_input[CONF_DATA_TRANSFER_ENABLED]),
+                    },
                 )
 
         target_options = await _async_notify_target_options(self.hass, defaults.notify_targets)
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=self._settings_schema(defaults=defaults, target_options=target_options),
+            data_schema=self._settings_schema(
+                defaults=defaults,
+                target_options=target_options,
+                data_transfer_enabled=entry.data.get(CONF_DATA_TRANSFER_ENABLED, False),
+            ),
             errors=errors,
         )
 
@@ -342,7 +353,11 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
         return errors
 
     def _settings_schema(
-        self, *, defaults: HubSettings, target_options: list[SelectOptionDict]
+        self,
+        *,
+        defaults: HubSettings,
+        target_options: list[SelectOptionDict],
+        data_transfer_enabled: bool,
     ) -> vol.Schema:
         d = defaults
         target_selector = SelectSelector(
@@ -399,6 +414,7 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Optional("price_feed_in_fixed", default=d.price_feed_in_fixed): vol.Any(
                     None, vol.Coerce(float)
                 ),
+                vol.Required(CONF_DATA_TRANSFER_ENABLED, default=data_transfer_enabled): bool,
                 vol.Required("notifications"): section(
                     vol.Schema(notifications), SectionConfig(collapsed=True)
                 ),
