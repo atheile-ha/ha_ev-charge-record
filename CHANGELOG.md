@@ -2,6 +2,26 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A session counts as deliverable when vehicle, period, billed, measured or confirmed energy, cost, odometer and charge type are present and no conflict is open; the panel shows how many sessions are not
+- `update_session` accepts `estimate_confirmed`; the panel offers "Confirm estimate"
+- Manual entries that overlap another session of the vehicle are reported before saving and need `confirm_overlap`; a session saved anyway is marked until the overlap is resolved
+- WebSocket command `ev_charging/sessions/check_overlap`
+
+### Changed
+
+- Estimated or vehicle-reported energy is an open follow-up until it is billed, measured or confirmed; a changed state of charge or a vehicle correction withdraws the confirmation
+- An unknown charge type is an open follow-up and can be set
+- Sessions with a location conflict appear in the follow-up list
+- Stored sessions are migrated with a backup copy; export files use schema version 2
+
+### Fixed
+
+- An open cost stays open until a cost is entered
+
 ## [0.6.10] - 2026-12-22
 
 ### Changed

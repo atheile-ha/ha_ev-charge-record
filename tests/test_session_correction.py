@@ -186,8 +186,8 @@ async def test_update_session_fills_a_missing_field_and_closes_the_followup(
     assert updated.soc_end == 80
     assert updated.energy_raw_kwh == pytest.approx(34.0)
     assert updated.energy_kwh == pytest.approx(34.0)
-    assert updated.open_fields == ()
-    assert updated.status == "complete"
+    assert updated.open_fields == ("energy_kwh",)
+    assert updated.status == "followup_open"
     assert "soc_end" in updated.modified_fields
     (stored,) = await SessionYearStore(hass, 2026).async_load()
     assert stored.soc_end == 80
@@ -269,8 +269,8 @@ async def test_update_session_estimates_energy_only_without_a_measurement(
         assert updated.energy_raw_kwh == pytest.approx(20.4)
         assert updated.energy_estimated_kwh == pytest.approx(20.4)
         assert updated.energy_kwh == pytest.approx(20.4)
-        assert updated.open_fields == ()
-        assert updated.status == "complete"
+        assert updated.open_fields == ("energy_kwh",)
+        assert updated.status == "followup_open"
 
 
 async def test_update_session_never_touches_the_measured_energy_fields(hass: HomeAssistant) -> None:
@@ -785,8 +785,8 @@ async def test_create_session_with_full_fields_is_complete_and_manual(
     assert created.capacity_kwh == 85.0
     assert created.energy_raw_kwh == pytest.approx(34.0)
     assert created.energy_kwh == pytest.approx(34.0)
-    assert created.status == "complete"
-    assert created.open_fields == ()
+    assert created.status == "followup_open"
+    assert created.open_fields == ("energy_kwh", "charge_type")
 
 
 async def test_create_session_prefers_the_billed_energy_over_the_soc_estimate(

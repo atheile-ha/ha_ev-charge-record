@@ -19,6 +19,20 @@ export type EditFieldName =
   | "plug_end"
   | "location_conflict";
 
+export function canConfirmEstimate(session: Session): boolean {
+  return (
+    !session.estimate_confirmed &&
+    session.energy_billed_kwh === null &&
+    session.energy_measured_kwh === null &&
+    (session.energy_vehicle_kwh !== null || session.energy_estimated_kwh !== null)
+  );
+}
+
+// The charge type may be set while it is unknown or only guessed.
+function canSetChargeType(session: Session): boolean {
+  return session.charge_type_source === null || session.charge_type_source === "heuristic";
+}
+
 // Raw, as-typed input values, keyed by field. A field the user never
 // touched is absent, so it contributes nothing to the update payload.
 export type EditValues = Partial<Record<EditFieldName, string>>;
@@ -45,6 +59,7 @@ const OPEN_FIELD_TO_EDIT_FIELDS: Partial<Record<string, EditFieldName[]>> = {
   soc_end: ["soc_end"],
   odometer_km: ["odometer_km"],
   cost: ["cost"],
+  charge_type: ["charge_type"],
   energy_kwh: ["soc_start", "soc_end", "energy_billed_kwh"],
 };
 
@@ -57,12 +72,17 @@ export function fieldsForOpenSession(session: Session): EditFieldName[] {
       fields.add(field);
     }
   }
+  if (session.location_conflict) {
+    fields.add("location_conflict");
+  }
   return CORRECTION_FIELDS.filter((field) => fields.has(field));
 }
 
 // Whether the session carries a mark that "mark as checked" removes.
 export function canResolveFlag(session: Session): boolean {
-  return session.status === "flagged" || session.identification_conflict;
+  return (
+    session.status === "flagged" || session.identification_conflict || session.overlap_conflict
+  );
 }
 
 // Accepting only does something while values are missing. A flagged session
@@ -76,7 +96,7 @@ export function canAcceptFollowup(session: Session): boolean {
 // plug_end once it is already set, location_conflict without the mark).
 export function fieldsForCorrection(session: Session): EditFieldName[] {
   return CORRECTION_FIELDS.filter((field) => {
-    if (field === "charge_type") return session.charge_type_source === "heuristic";
+    if (field === "charge_type") return canSetChargeType(session);
     if (field === "plug_end") return session.plug_end === null;
     if (field === "location_conflict") return session.location_conflict;
     return true;
@@ -140,7 +160,7 @@ function renderField(
     case "cost":
       return row(t("field_cost"), numberInput(field, value, onChange, 0, undefined, "0.01"));
     case "charge_type":
-      if (session.charge_type_source !== "heuristic") {
+      if (!canSetChargeType(session)) {
         return nothing;
       }
       return row(

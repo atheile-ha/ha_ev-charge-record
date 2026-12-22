@@ -69,6 +69,7 @@ from .models import (
     Session,
     Vehicle,
     Wallbox,
+    migrate_session_data,
     normalize_card_uid,
 )
 from .store import (
@@ -341,7 +342,9 @@ _SESSION_FLAG_FIELDS = (
     "identification_corrected",
     "phases_recorded",
     "estimate_uncertain",
+    "estimate_confirmed",
     "location_conflict",
+    "overlap_conflict",
     "address_retry_pending",
     "charge_error",
 )
@@ -527,6 +530,12 @@ def parse_export(data: Any) -> ParsedExport:
         _require(isinstance(items, list), f"sessions.{key}")
         parsed: list[Session] = []
         for index, item in enumerate(items):
+            if (
+                version < 2
+                and isinstance(item, dict)
+                and isinstance(item.get("open_fields", []), list)
+            ):
+                item = migrate_session_data(item)
             session = _parse_session(item, year, f"sessions.{key}[{index}]")
             if session.id in session_ids:
                 raise TransferError(TRANSFER_ERROR_DUPLICATE_ID, f"sessions.{key}[{index}]")

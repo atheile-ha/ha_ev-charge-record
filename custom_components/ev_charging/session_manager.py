@@ -167,6 +167,7 @@ from .models import (
     Wallbox,
     derive_energy_kwh,
     merge_shortest_pauses,
+    needs_followup,
     with_unique_id,
 )
 from .store import (
@@ -3349,8 +3350,10 @@ class SessionManager:
             open_fields.append("soc_end")
         if session.odometer_km is None:
             open_fields.append("odometer_km")
-        if energy_kwh is None:
-            open_fields.append("energy_kwh")
+        # Vehicle-reported or estimated at best; open until the user accepts it.
+        open_fields.append("energy_kwh")
+        if charge_type == CHARGE_TYPE_UNKNOWN:
+            open_fields.append("charge_type")
         # Neither location carries a readable price; cost is always nacherfassbar.
         open_fields.append("cost")
 
@@ -3410,8 +3413,7 @@ class SessionManager:
             count += sum(
                 1
                 for stored in await SessionYearStore(self._hass, year).async_load()
-                if stored.status in (SESSION_STATUS_FOLLOWUP_OPEN, SESSION_STATUS_FLAGGED)
-                or stored.open_fields
+                if needs_followup(stored)
             )
         return count
 

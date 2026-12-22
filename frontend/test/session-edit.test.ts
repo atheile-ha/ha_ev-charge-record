@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canAcceptFollowup,
+  canConfirmEstimate,
   canResolveFlag,
   buildUpdatePayload,
   fieldsForCorrection,
@@ -141,5 +142,30 @@ describe("hasUpdatePayload", () => {
 
   it("is true once a field has a value", () => {
     expect(hasUpdatePayload({ note: "seen" })).toBe(true);
+  });
+});
+
+describe("canConfirmEstimate", () => {
+  const estimated = { energy_measured_kwh: null, energy_estimated_kwh: 12 };
+
+  it("offers the confirmation for an unconfirmed estimate only", () => {
+    expect(canConfirmEstimate(session(estimated))).toBe(true);
+    expect(canConfirmEstimate(session({ ...estimated, estimate_confirmed: true }))).toBe(false);
+    expect(canConfirmEstimate(session({ ...estimated, energy_billed_kwh: 11 }))).toBe(false);
+    expect(canConfirmEstimate(session())).toBe(false);
+  });
+});
+
+describe("open marks", () => {
+  it("offers the check for an overlap and the control for a location conflict", () => {
+    expect(canResolveFlag(session({ overlap_conflict: true }))).toBe(true);
+    expect(fieldsForOpenSession(session({ location_conflict: true }))).toEqual([
+      "location_conflict",
+    ]);
+  });
+
+  it("offers the charge type while it is unknown", () => {
+    const unknown = session({ charge_type: "unknown", charge_type_source: null });
+    expect(fieldsForCorrection(unknown)).toContain("charge_type");
   });
 });

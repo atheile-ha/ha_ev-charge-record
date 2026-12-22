@@ -607,6 +607,13 @@
         "field_energy_grid_kwh": "Grid share",
         "field_energy_solar_kwh": "Solar share",
         "field_cost": "Cost",
+        "total_not_deliverable": "Not deliverable",
+        "edit_confirm_estimate": "Confirm estimate ({energy})",
+        "flag_overlap_conflict": "Overlap",
+        "overlap_warning": "The period overlaps other sessions of this vehicle:",
+        "overlap_confirm": "Save anyway",
+        "edit_overlap_error": "Not saved: the period overlaps another session. Confirm the overlap to save.",
+        "field_charge_type": "Charge type",
         "field_address": "Address",
         "recent_title": "Recent sessions",
         "card_count": "Number of sessions",
@@ -782,7 +789,9 @@
         "location_conflict": {
           "name": "Location conflict",
           "description": "Only false is accepted; it removes the location conflict mark."
-        }
+        },
+        "estimate_confirmed": { "name": "Estimate confirmed", "description": "Accept the estimated or vehicle-reported energy as final." },
+        "confirm_overlap": { "name": "Confirm overlap", "description": "Save although the period overlaps another session of the vehicle." }
       }
     },
     "delete_session": {
@@ -811,7 +820,8 @@
       "description": "Reassigns a stored session to a different vehicle, or resolves an unassigned one.",
       "fields": {
         "id": { "name": "Session ID", "description": "The id of the session." },
-        "vehicle_id": { "name": "Vehicle", "description": "The id of the vehicle to assign." }
+        "vehicle_id": { "name": "Vehicle", "description": "The id of the vehicle to assign." },
+        "confirm_overlap": { "name": "Confirm overlap", "description": "Save although the period overlaps another session of the vehicle." }
       }
     },
     "create_session": {
@@ -833,7 +843,8 @@
         "cost": { "name": "Cost", "description": "Entered by hand." },
         "address": { "name": "Address", "description": "The address of the charging location." },
         "note": { "name": "Note", "description": "A free-text note." },
-        "provider": { "name": "Provider", "description": "The name of the charging provider." }
+        "provider": { "name": "Provider", "description": "The name of the charging provider." },
+        "confirm_overlap": { "name": "Confirm overlap", "description": "Save although the period overlaps another session of the vehicle." }
       }
     },
     "merge_sessions": {
@@ -851,7 +862,9 @@
     "session_operation_failed": { "message": "The change could not be applied." },
     "session_not_flagged": { "message": "Only a flagged session can be marked as checked." },
     "location_conflict_not_set": { "message": "The location conflict mark can only be removed from a session that carries it." },
-    "charge_type_not_correctable": { "message": "The charge type can only be corrected for a session whose charge type was determined heuristically." },
+    "charge_type_not_correctable": { "message": "The charge type can only be set while it is unknown or was derived from the charging power." },
+    "session_overlap": { "message": "The period overlaps another session of this vehicle. Confirm the overlap to save." },
+    "estimate_not_available": { "message": "There is no estimated or vehicle-reported energy to confirm." },
     "plug_end_already_set": { "message": "The end of the session is already set." },
     "plug_end_before_start": { "message": "The end must be after the start." },
     "plug_start_unreadable": { "message": "The start of session {session_id} cannot be read." },

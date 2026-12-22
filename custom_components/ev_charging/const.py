@@ -219,10 +219,12 @@ CHARGE_TYPES = (*CURRENT_TYPES, CHARGE_TYPE_UNKNOWN)
 CHARGE_TYPE_SOURCE_ENTITY = "entity"
 CHARGE_TYPE_SOURCE_WALLBOX_CONFIG = "wallbox_config"
 CHARGE_TYPE_SOURCE_HEURISTIC = "heuristic"
+CHARGE_TYPE_SOURCE_MANUAL = "manual"
 CHARGE_TYPE_SOURCES = (
     CHARGE_TYPE_SOURCE_ENTITY,
     CHARGE_TYPE_SOURCE_WALLBOX_CONFIG,
     CHARGE_TYPE_SOURCE_HEURISTIC,
+    CHARGE_TYPE_SOURCE_MANUAL,
 )
 
 # Session identification sources.
@@ -254,7 +256,7 @@ SESSION_STATUSES = (SESSION_STATUS_COMPLETE, SESSION_STATUS_FOLLOWUP_OPEN, SESSI
 # Session store schema. Present from the first version so a future
 # schema change has an async_migrate_func to extend rather than add.
 STORAGE_VERSION_SESSIONS = 1
-STORAGE_MINOR_VERSION_SESSIONS = 1
+STORAGE_MINOR_VERSION_SESSIONS = 2
 STORAGE_VERSION_RUNTIME = 1
 STORAGE_MINOR_VERSION_RUNTIME = 1
 STORAGE_VERSION_JOURNAL = 1
@@ -464,6 +466,7 @@ SERVICE_CLOSE_FOLLOWUP = "close_followup"
 SERVICE_RESOLVE_FLAG = "resolve_flag"
 SERVICE_CORRECT_VEHICLE = "correct_vehicle"
 SERVICE_MERGE_SESSIONS = "merge_sessions"
+ATTR_CONFIRM_OVERLAP = "confirm_overlap"
 ATTR_CONFIRM = "confirm"
 ATTR_SESSION_ID = "id"
 ATTR_SESSION_IDS = "session_ids"
@@ -513,6 +516,7 @@ UPDATE_SESSION_FIELDS = (
     "provider",
     "plug_end",
     "location_conflict",
+    "estimate_confirmed",
 )
 
 # Live subscription block kinds. The wallbox block is always
@@ -537,7 +541,7 @@ WS_LIVE_SUBSCRIBE = "ev_charging/live/subscribe"
 
 # Export and import of the configuration and the sessions.
 TRANSFER_FORMAT = "ev_charging_export"
-TRANSFER_SCHEMA_VERSION = 1
+TRANSFER_SCHEMA_VERSION = 2
 # The file travels in one WebSocket message, which the server closes the
 # connection on above 4 MiB. The file stays below that, with room for the
 # message around it. A larger export is refused, a larger file is not read.

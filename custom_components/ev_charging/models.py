@@ -11,6 +11,7 @@ from .const import (
     CARD_TYPE_RFID,
     CHARGE_TYPE_UNKNOWN,
     COST_MODE_DYNAMIC,
+    CURRENT_TYPES,
     DEFAULT_DIRECT_READ_PORT,
     DEFAULT_DIRECT_READ_UNIT_ID,
     DEFAULT_ESTIMATE_UNCERTAIN_THRESHOLD_PCT,
@@ -548,6 +549,8 @@ class Session:
     energy_solar_kwh: float | None = None
     energy_unallocated_kwh: float = 0.0
     estimate_uncertain: bool = False
+    # The user has accepted an estimated or vehicle-reported energy as final.
+    estimate_confirmed: bool = False
 
     cost: float | None = None
     charge_type: str = CHARGE_TYPE_UNKNOWN
@@ -558,6 +561,8 @@ class Session:
     longitude: float | None = None
     location_reported_at: str | None = None
     location_conflict: bool = False
+    # Saved by hand although it overlaps another session of the vehicle.
+    overlap_conflict: bool = False
     address_retry_pending: bool = False
     provider: str | None = None
     note: str | None = None
@@ -620,6 +625,7 @@ class Session:
             "energy_solar_kwh": self.energy_solar_kwh,
             "energy_unallocated_kwh": self.energy_unallocated_kwh,
             "estimate_uncertain": self.estimate_uncertain,
+            "estimate_confirmed": self.estimate_confirmed,
             "cost": self.cost,
             "charge_type": self.charge_type,
             "charge_type_source": self.charge_type_source,
@@ -629,6 +635,7 @@ class Session:
             "longitude": self.longitude,
             "location_reported_at": self.location_reported_at,
             "location_conflict": self.location_conflict,
+            "overlap_conflict": self.overlap_conflict,
             "address_retry_pending": self.address_retry_pending,
             "provider": self.provider,
             "note": self.note,
@@ -677,6 +684,7 @@ class Session:
             energy_solar_kwh=data.get("energy_solar_kwh"),
             energy_unallocated_kwh=data.get("energy_unallocated_kwh", 0.0),
             estimate_uncertain=data.get("estimate_uncertain", False),
+            estimate_confirmed=data.get("estimate_confirmed", False),
             cost=data.get("cost"),
             charge_type=data.get("charge_type", CHARGE_TYPE_UNKNOWN),
             charge_type_source=data.get("charge_type_source"),
@@ -686,6 +694,7 @@ class Session:
             longitude=data.get("longitude"),
             location_reported_at=data.get("location_reported_at"),
             location_conflict=data.get("location_conflict", False),
+            overlap_conflict=data.get("overlap_conflict", False),
             address_retry_pending=data.get("address_retry_pending", False),
             provider=data.get("provider"),
             note=data.get("note"),
@@ -711,6 +720,116 @@ def derive_energy_kwh(
         if value is not None:
             return value
     return None
+
+
+def energy_is_settled(session: Session) -> bool:
+    """Whether the energy is billed, measured, or accepted by the user."""
+    if session.energy_billed_kwh is not None or session.energy_measured_kwh is not None:
+        return True
+    return session.estimate_confirmed and (
+        session.energy_vehicle_kwh is not None or session.energy_estimated_kwh is not None
+    )
+
+
+def field_is_filled(session: Session, name: str) -> bool:
+    """Whether an open_fields entry is satisfied by the session's values."""
+    if name == "energy_kwh":
+        return energy_is_settled(session)
+    if name == "charge_type":
+        return session.charge_type != CHARGE_TYPE_UNKNOWN
+    return getattr(session, name, None) is not None
+
+
+def needs_followup(session: Session) -> bool:
+    """Whether the session still waits for values to be filled in or for a check."""
+    return (
+        session.status in (SESSION_STATUS_FOLLOWUP_OPEN, SESSION_STATUS_FLAGGED)
+        or bool(session.open_fields)
+        or session.location_conflict
+        or session.overlap_conflict
+    )
+
+
+def is_deliverable(session: Session, guest_vehicle_ids: Collection[str]) -> bool:
+    """Whether the session holds everything needed to hand it on.
+
+    Decided from the values of the fields, not from the status alone.
+    """
+    return bool(
+        session.vehicle_id is not None
+        and session.vehicle_id not in guest_vehicle_ids
+        and session.plug_start
+        and session.plug_end
+        and energy_is_settled(session)
+        and session.cost is not None
+        and "cost" not in session.open_fields
+        and session.odometer_km is not None
+        and session.charge_type in CURRENT_TYPES
+        and session.status == SESSION_STATUS_COMPLETE
+        and not session.identification_conflict
+        and not session.location_conflict
+        and not session.overlap_conflict
+    )
+
+
+def overlapping_sessions(session: Session, others: Sequence[Session]) -> list[Session]:
+    """Return the other sessions of the same vehicle whose plugged time overlaps.
+
+    Periods that only touch do not overlap. A session without a vehicle or
+    without both timestamps overlaps nothing.
+    """
+
+    def _period(item: Session) -> tuple[datetime, datetime] | None:
+        if item.plug_end is None:
+            return None
+        try:
+            return datetime.fromisoformat(item.plug_start), datetime.fromisoformat(item.plug_end)
+        except ValueError:
+            return None
+
+    own = _period(session)
+    if session.vehicle_id is None or own is None:
+        return []
+    return [
+        other
+        for other in others
+        if other.id != session.id
+        and other.vehicle_id == session.vehicle_id
+        and (period := _period(other)) is not None
+        and own[0] < period[1]
+        and period[0] < own[1]
+    ]
+
+
+def migrate_session_data(data: dict[str, Any]) -> dict[str, Any]:
+    """Bring one stored session of the previous schema up to date.
+
+    A completed session whose energy is only estimated or vehicle-reported
+    counts as accepted. An unfinished one gets the open entries the current
+    rules require.
+    """
+    result = dict(data)
+    complete = result.get("status", SESSION_STATUS_COMPLETE) == SESSION_STATUS_COMPLETE
+    unsettled = (
+        result.get("energy_billed_kwh") is None
+        and result.get("energy_measured_kwh") is None
+        and (
+            result.get("energy_vehicle_kwh") is not None
+            or result.get("energy_estimated_kwh") is not None
+        )
+    )
+    result.setdefault("estimate_confirmed", complete and unsettled)
+    result.setdefault("overlap_conflict", False)
+    if not complete:
+        open_fields = list(result.get("open_fields", []))
+        for name, missing in (
+            ("energy_kwh", unsettled and not result["estimate_confirmed"]),
+            ("charge_type", result.get("charge_type", CHARGE_TYPE_UNKNOWN) == CHARGE_TYPE_UNKNOWN),
+        ):
+            if missing and name not in open_fields:
+                open_fields.append(name)
+        result["open_fields"] = open_fields
+    return result
 
 
 def with_unique_id(session: Session, taken: Collection[str]) -> Session:
@@ -1014,6 +1133,8 @@ def merge_sessions(
         charge_error=any(s.charge_error for s in ordered),
         identification_conflict=any(s.identification_conflict for s in ordered),
         location_conflict=any(s.location_conflict for s in ordered),
+        overlap_conflict=any(s.overlap_conflict for s in ordered),
+        estimate_confirmed=all(s.estimate_confirmed for s in ordered),
         note="\n".join(notes) if notes else None,
         modified_at=modified_at,
         modified_fields=tuple(modified_fields),
@@ -1024,11 +1145,14 @@ def merge_sessions(
     carried: list[str] = []
     for session in ordered:
         for name in session.open_fields:
-            if name not in carried and getattr(merged, name, None) is None:
+            # An open cost stays open: a sum of partial amounts is not complete.
+            if name not in carried and (name == "cost" or not field_is_filled(merged, name)):
                 carried.append(name)
     for name in ("soc_start", "soc_end"):
         if getattr(merged, name) is None and name not in carried:
             carried.append(name)
+    if not energy_is_settled(merged) and "energy_kwh" not in carried:
+        carried.append("energy_kwh")
     merged_open = (*carried, *(name for name in open_fields if name not in carried))
 
     status = max((s.status for s in ordered), key=_STATUS_SEVERITY.index)

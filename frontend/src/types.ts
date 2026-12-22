@@ -16,7 +16,7 @@ export interface HomeAssistant {
 
 export type SessionLocation = "home" | "home_no_wallbox" | "external";
 export type ChargeType = "ac" | "dc" | "unknown";
-export type ChargeTypeSource = "entity" | "wallbox_config" | "heuristic";
+export type ChargeTypeSource = "entity" | "wallbox_config" | "heuristic" | "manual";
 export type SessionStatus = "complete" | "followup_open" | "flagged";
 export type IdentificationSource = "rfid" | "emaid" | "vehicle_api" | "manual" | "unresolved";
 
@@ -64,6 +64,13 @@ export interface Session {
   latitude: number | null;
   longitude: number | null;
   location_conflict: boolean;
+  overlap_conflict: boolean;
+  estimate_confirmed: boolean;
+  deliverable: boolean;
+  energy_billed_kwh: number | null;
+  energy_measured_kwh: number | null;
+  energy_vehicle_kwh: number | null;
+  energy_estimated_kwh: number | null;
   provider: string | null;
   note: string | null;
   charge_error: boolean;
@@ -98,6 +105,7 @@ export interface Summary {
   cost: number;
   charge_duration_min: number;
   open_followups: number;
+  not_deliverable: number;
 }
 
 export interface MonthStats extends Summary {

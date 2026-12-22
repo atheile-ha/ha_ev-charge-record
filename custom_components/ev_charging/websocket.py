@@ -15,14 +15,13 @@ from homeassistant.util import dt as dt_util
 
 from . import corrections, journal, transfer
 from .const import (
+    ATTR_CONFIRM_OVERLAP,
     CURRENT_TYPES,
     DEFAULT_RECENT_LIMIT,
     DOMAIN,
     LOCATION_EXTERNAL,
     LOCATIONS,
     MAX_LIST_LIMIT,
-    SESSION_STATUS_FLAGGED,
-    SESSION_STATUS_FOLLOWUP_OPEN,
     SUBENTRY_TYPE_VEHICLE,
     TRANSFER_ERROR_DISABLED,
     TRANSFER_ERROR_NOT_LOADED,
@@ -32,7 +31,7 @@ from .const import (
     WS_TRANSFER_STATUS,
 )
 from .corrections import NON_NEGATIVE, PERCENT, cv_offset_datetime
-from .models import Session, Vehicle
+from .models import Session, Vehicle, is_deliverable, needs_followup
 from .session_manager import SessionManager
 from .store import SessionYearStore, async_list_session_years
 
@@ -57,16 +56,33 @@ def _newest_first(sessions: list[Session]) -> list[Session]:
     return sorted(sessions, key=local_plug_start, reverse=True)
 
 
-def _has_open_followup(session: Session) -> bool:
-    """Whether the session still waits for values to be filled in or for a check."""
-    return session.status in (SESSION_STATUS_FOLLOWUP_OPEN, SESSION_STATUS_FLAGGED) or bool(
-        session.open_fields
-    )
+def _guest_vehicle_ids(hass: HomeAssistant) -> set[str]:
+    """Return the ids of the configured guest vehicles."""
+    return {
+        vehicle.id
+        for entry in hass.config_entries.async_entries(DOMAIN)
+        for subentry in entry.subentries.values()
+        if subentry.subentry_type == SUBENTRY_TYPE_VEHICLE
+        and (vehicle := Vehicle.from_dict(subentry.data)).is_guest
+    }
 
 
-def _payload(session: Session) -> dict[str, Any]:
-    """Serialize a session for the frontend, with the derived estimate flag."""
-    return {**session.to_dict(), "energy_is_estimate": session.energy_is_estimate}
+def _payloads(hass: HomeAssistant, sessions: Iterable[Session]) -> list[dict[str, Any]]:
+    """Serialize sessions for the frontend, with the derived flags."""
+    guests = _guest_vehicle_ids(hass)
+    return [
+        {
+            **session.to_dict(),
+            "energy_is_estimate": session.energy_is_estimate,
+            "deliverable": is_deliverable(session, guests),
+        }
+        for session in sessions
+    ]
+
+
+def _payload(hass: HomeAssistant, session: Session) -> dict[str, Any]:
+    """Serialize one session for the frontend."""
+    return _payloads(hass, (session,))[0]
 
 
 def _sum(values: list[float | None]) -> float:
@@ -82,7 +98,7 @@ def summarize(sessions: list[Session]) -> dict[str, Any]:
         "energy_is_estimate": any(session.energy_is_estimate for session in sessions),
         "cost": _sum([session.cost for session in sessions]),
         "charge_duration_min": _sum([session.charge_duration_min for session in sessions]),
-        "open_followups": sum(1 for session in sessions if _has_open_followup(session)),
+        "open_followups": sum(1 for session in sessions if needs_followup(session)),
     }
 
 
@@ -106,6 +122,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_sessions_list)
     websocket_api.async_register_command(hass, ws_sessions_stats)
     websocket_api.async_register_command(hass, ws_sessions_open)
+    websocket_api.async_register_command(hass, ws_sessions_check_overlap)
     websocket_api.async_register_command(hass, ws_vehicles_list)
     websocket_api.async_register_command(hass, ws_live_subscribe)
     websocket_api.async_register_command(hass, ws_sessions_update)
@@ -164,7 +181,7 @@ async def ws_sessions_list(
                 break
         sessions = sessions[:limit]
 
-    connection.send_result(msg["id"], {"sessions": [_payload(s) for s in sessions], "years": years})
+    connection.send_result(msg["id"], {"sessions": _payloads(hass, sessions), "years": years})
 
 
 @websocket_api.websocket_command(
@@ -205,12 +222,38 @@ async def ws_sessions_open(
         open_sessions.extend(
             session
             for session in await SessionYearStore(hass, year).async_load()
-            if _has_open_followup(session)
+            if needs_followup(session)
         )
 
-    connection.send_result(
-        msg["id"], {"sessions": [_payload(s) for s in _newest_first(open_sessions)]}
-    )
+    connection.send_result(msg["id"], {"sessions": _payloads(hass, _newest_first(open_sessions))})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "ev_charging/sessions/check_overlap",
+        vol.Optional("session_id"): str,
+        vol.Optional("vehicle_id"): str,
+        vol.Optional("plug_start"): cv_offset_datetime,
+        vol.Optional("plug_end"): cv_offset_datetime,
+    }
+)
+@websocket_api.async_response
+async def ws_sessions_check_overlap(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Name the stored sessions a manual entry or change would overlap. Writes nothing."""
+    try:
+        overlaps = await corrections.async_check_overlap(
+            hass,
+            session_id=msg.get("session_id"),
+            vehicle_id=msg.get("vehicle_id"),
+            plug_start=msg.get("plug_start"),
+            plug_end=msg.get("plug_end"),
+        )
+    except corrections.SessionOperationError as err:
+        _send_operation_error(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"], {"sessions": _payloads(hass, overlaps)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "ev_charging/vehicles/list"})
@@ -319,6 +362,9 @@ def _send_operation_error(
         if isinstance(err, corrections.SessionNotFoundError)
         else websocket_api.ERR_INVALID_FORMAT
     )
+    if isinstance(err, corrections.SessionOverlapError):
+        # A stable code, so the panel can ask for the confirmation.
+        code = err.translation_key
     connection.send_error(msg_id, code, str(err))
 
 
@@ -337,6 +383,8 @@ def _send_operation_error(
         vol.Optional("provider"): str,
         vol.Optional("plug_end"): cv_offset_datetime,
         vol.Optional("location_conflict"): vol.In([False]),
+        vol.Optional("estimate_confirmed"): bool,
+        vol.Optional(ATTR_CONFIRM_OVERLAP): bool,
     }
 )
 @websocket_api.require_admin
@@ -345,14 +393,17 @@ async def ws_sessions_update(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Apply a nacherfassung or correction to a stored session."""
-    values = {key: value for key, value in msg.items() if key not in ("type", "id", "session_id")}
+    skipped = ("type", "id", "session_id", ATTR_CONFIRM_OVERLAP)
+    values = {key: value for key, value in msg.items() if key not in skipped}
     try:
-        updated = await corrections.async_update_session(hass, msg["session_id"], values)
+        updated = await corrections.async_update_session(
+            hass, msg["session_id"], values, confirm_overlap=msg.get(ATTR_CONFIRM_OVERLAP, False)
+        )
     except corrections.SessionOperationError as err:
         _send_operation_error(connection, msg["id"], err)
         return
     _journal_write(hass, connection, msg, session_ids=[msg["session_id"]], fields=values)
-    connection.send_result(msg["id"], {"session": _payload(updated)})
+    connection.send_result(msg["id"], {"session": _payload(hass, updated)})
 
 
 @websocket_api.websocket_command(
@@ -394,7 +445,7 @@ async def ws_sessions_close_followup(
         session_ids=[msg["session_id"]],
         fields=corrections.CLOSE_FOLLOWUP_FIELDS,
     )
-    connection.send_result(msg["id"], {"session": _payload(updated)})
+    connection.send_result(msg["id"], {"session": _payload(hass, updated)})
 
 
 @websocket_api.websocket_command(
@@ -418,7 +469,7 @@ async def ws_sessions_resolve_flag(
         session_ids=[msg["session_id"]],
         fields=corrections.RESOLVE_FLAG_FIELDS,
     )
-    connection.send_result(msg["id"], {"session": _payload(updated)})
+    connection.send_result(msg["id"], {"session": _payload(hass, updated)})
 
 
 @websocket_api.websocket_command(
@@ -426,6 +477,7 @@ async def ws_sessions_resolve_flag(
         vol.Required("type"): "ev_charging/sessions/correct_vehicle",
         vol.Required("session_id"): str,
         vol.Required("vehicle_id"): str,
+        vol.Optional(ATTR_CONFIRM_OVERLAP): bool,
     }
 )
 @websocket_api.require_admin
@@ -436,7 +488,10 @@ async def ws_sessions_correct_vehicle(
     """Reassign a stored session to a different vehicle, or resolve an unresolved one."""
     try:
         updated = await corrections.async_correct_vehicle(
-            hass, msg["session_id"], msg["vehicle_id"]
+            hass,
+            msg["session_id"],
+            msg["vehicle_id"],
+            confirm_overlap=msg.get(ATTR_CONFIRM_OVERLAP, False),
         )
     except corrections.SessionOperationError as err:
         _send_operation_error(connection, msg["id"], err)
@@ -448,7 +503,7 @@ async def ws_sessions_correct_vehicle(
         session_ids=[msg["session_id"]],
         fields=corrections.CORRECT_VEHICLE_FIELDS,
     )
-    connection.send_result(msg["id"], {"session": _payload(updated)})
+    connection.send_result(msg["id"], {"session": _payload(hass, updated)})
 
 
 @websocket_api.websocket_command(
@@ -467,6 +522,7 @@ async def ws_sessions_correct_vehicle(
         vol.Optional("address"): str,
         vol.Optional("note"): str,
         vol.Optional("provider"): str,
+        vol.Optional(ATTR_CONFIRM_OVERLAP): bool,
     }
 )
 @websocket_api.require_admin
@@ -475,14 +531,17 @@ async def ws_sessions_create(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Fully reconstruct a past charging session by hand."""
-    fields = {key: value for key, value in msg.items() if key not in ("type", "id")}
+    skipped = ("type", "id", ATTR_CONFIRM_OVERLAP)
+    fields = {key: value for key, value in msg.items() if key not in skipped}
     try:
-        created = await corrections.async_create_session(hass, fields)
+        created = await corrections.async_create_session(
+            hass, fields, confirm_overlap=msg.get(ATTR_CONFIRM_OVERLAP, False)
+        )
     except corrections.SessionOperationError as err:
         _send_operation_error(connection, msg["id"], err)
         return
     _journal_write(hass, connection, msg, session_ids=[created.id], fields=fields)
-    connection.send_result(msg["id"], {"session": _payload(created)})
+    connection.send_result(msg["id"], {"session": _payload(hass, created)})
 
 
 @websocket_api.websocket_command(
@@ -535,7 +594,7 @@ async def ws_sessions_merge(
             merged_session_id=merged.id,
         )
     connection.send_result(
-        msg["id"], {"session": _payload(merged), "violations": [], "missing_odometer": []}
+        msg["id"], {"session": _payload(hass, merged), "violations": [], "missing_odometer": []}
     )
 
 

@@ -29,7 +29,7 @@ from .const import (
     STORE_KEY_RUNTIME,
     store_key_sessions,
 )
-from .models import Session
+from .models import Session, migrate_session_data
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -96,6 +96,18 @@ class _MigratingStore(Store[dict[str, Any]]):
         return old_data
 
 
+class _SessionStore(_MigratingStore):
+    """The store of one year's sessions."""
+
+    async def _async_migrate_func(
+        self, old_major_version: int, old_minor_version: int, old_data: dict[str, Any]
+    ) -> dict[str, Any]:
+        data = await super()._async_migrate_func(old_major_version, old_minor_version, old_data)
+        sessions = [migrate_session_data(item) for item in data.get("sessions", [])]
+        _LOGGER.info("Migrated %s sessions of %s", len(sessions), self.key)
+        return {**data, "sessions": sessions}
+
+
 class _YearSlot:
     """The shared store, lock and parsed sessions of one year."""
 
@@ -124,7 +136,7 @@ class SessionYearStore:
         year_stores = hass.data.setdefault(DOMAIN, {}).setdefault(_DATA_YEAR_STORES, {})
         if year not in year_stores:
             year_stores[year] = _YearSlot(
-                _MigratingStore(
+                _SessionStore(
                     hass,
                     STORAGE_VERSION_SESSIONS,
                     store_key_sessions(year),

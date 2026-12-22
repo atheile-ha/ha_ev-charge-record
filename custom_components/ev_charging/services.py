@@ -15,6 +15,7 @@ from homeassistant.util import dt as dt_util
 from . import corrections, efficiency, geocoding, journal
 from .const import (
     ATTR_CONFIRM,
+    ATTR_CONFIRM_OVERLAP,
     ATTR_ODOMETER_KM,
     ATTR_SESSION_ID,
     ATTR_SESSION_IDS,
@@ -57,13 +58,19 @@ _UPDATE_SESSION_SCHEMA = vol.Schema(
         vol.Optional("provider"): cv.string,
         vol.Optional("plug_end"): cv_offset_datetime,
         vol.Optional("location_conflict"): vol.All(cv.boolean, vol.In([False])),
+        vol.Optional("estimate_confirmed"): cv.boolean,
+        vol.Optional(ATTR_CONFIRM_OVERLAP): cv.boolean,
     }
 )
 _DELETE_SESSION_SCHEMA = vol.Schema({vol.Required(ATTR_SESSION_ID): cv.string})
 _CLOSE_FOLLOWUP_SCHEMA = vol.Schema({vol.Required(ATTR_SESSION_ID): cv.string})
 _RESOLVE_FLAG_SCHEMA = vol.Schema({vol.Required(ATTR_SESSION_ID): cv.string})
 _CORRECT_VEHICLE_SCHEMA = vol.Schema(
-    {vol.Required(ATTR_SESSION_ID): cv.string, vol.Required(ATTR_VEHICLE_ID): cv.string}
+    {
+        vol.Required(ATTR_SESSION_ID): cv.string,
+        vol.Required(ATTR_VEHICLE_ID): cv.string,
+        vol.Optional(ATTR_CONFIRM_OVERLAP): cv.boolean,
+    }
 )
 _MERGE_SESSIONS_SCHEMA = vol.Schema(
     {
@@ -87,6 +94,7 @@ _CREATE_SESSION_SCHEMA = vol.Schema(
         vol.Optional("address"): cv.string,
         vol.Optional("note"): cv.string,
         vol.Optional("provider"): cv.string,
+        vol.Optional(ATTR_CONFIRM_OVERLAP): cv.boolean,
     }
 )
 
@@ -200,7 +208,9 @@ async def _async_handle_update_session(hass: HomeAssistant, call: ServiceCall) -
     session_id = call.data[ATTR_SESSION_ID]
     values = {name: call.data[name] for name in UPDATE_SESSION_FIELDS if name in call.data}
     try:
-        await corrections.async_update_session(hass, session_id, values)
+        await corrections.async_update_session(
+            hass, session_id, values, confirm_overlap=call.data.get(ATTR_CONFIRM_OVERLAP, False)
+        )
     except corrections.SessionOperationError as err:
         raise _validation_error(err) from err
     journal.add_admin(
@@ -264,7 +274,12 @@ async def _async_handle_correct_vehicle(hass: HomeAssistant, call: ServiceCall) 
     await _async_require_admin(hass, call, permission=SERVICE_CORRECT_VEHICLE)
     session_id = call.data[ATTR_SESSION_ID]
     try:
-        await corrections.async_correct_vehicle(hass, session_id, call.data[ATTR_VEHICLE_ID])
+        await corrections.async_correct_vehicle(
+            hass,
+            session_id,
+            call.data[ATTR_VEHICLE_ID],
+            confirm_overlap=call.data.get(ATTR_CONFIRM_OVERLAP, False),
+        )
     except corrections.SessionOperationError as err:
         raise _validation_error(err) from err
     journal.add_admin(
@@ -280,8 +295,11 @@ async def _async_handle_create_session(hass: HomeAssistant, call: ServiceCall) -
     """Fully reconstruct a past charging session by hand, after admin check."""
     await _async_require_admin(hass, call, permission=SERVICE_CREATE_SESSION)
     fields = dict(call.data)
+    confirm_overlap = fields.pop(ATTR_CONFIRM_OVERLAP, False)
     try:
-        created = await corrections.async_create_session(hass, fields)
+        created = await corrections.async_create_session(
+            hass, fields, confirm_overlap=confirm_overlap
+        )
     except corrections.SessionOperationError as err:
         raise _validation_error(err) from err
     journal.add_admin(

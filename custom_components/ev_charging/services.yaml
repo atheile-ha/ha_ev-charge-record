@@ -66,6 +66,12 @@ update_session:
     location_conflict:
       selector:
         boolean:
+    estimate_confirmed:
+      selector:
+        boolean:
+    confirm_overlap:
+      selector:
+        boolean:
 delete_session:
   fields:
     id:
@@ -94,6 +100,9 @@ correct_vehicle:
       required: true
       selector:
         text:
+    confirm_overlap:
+      selector:
+        boolean:
 create_session:
   fields:
     location:
@@ -159,6 +168,9 @@ create_session:
     provider:
       selector:
         text:
+    confirm_overlap:
+      selector:
+        boolean:
 merge_sessions:
   fields:
     session_ids:

@@ -18,6 +18,7 @@ const KNOWN_FIELDS = [
   "energy_grid_kwh",
   "energy_solar_kwh",
   "cost",
+  "charge_type",
   "address",
 ] as const;
 

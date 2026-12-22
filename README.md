@@ -8,7 +8,7 @@ Home Assistant integration that records charging sessions of electric vehicles: 
 - Assigns the session to a vehicle by RFID card, eMAID or the vehicle integration
 - Grid and solar share as well as cost per charging session
 - Records sessions at home without a wallbox and on the road, also several at the same time, with the address of the charging location
-- Follow-up entry of missing values and correction of stored sessions
+- Follow-up entry of missing values and correction of stored sessions, with confirmation of estimated energy, a warning for overlapping manual entries and the number of sessions with missing or unconfirmed values
 - Notifications on start, end and charging errors
 - Export and import of the settings and all charging sessions
 - Panel for the history, cards for the dashboard

@@ -58,6 +58,8 @@ export interface SessionUpdate {
   plug_end?: string;
   // Only false is accepted; it removes the location conflict mark.
   location_conflict?: false;
+  estimate_confirmed?: boolean;
+  confirm_overlap?: boolean;
 }
 
 // A nacherfassung or correction of an already stored session.
@@ -101,11 +103,13 @@ export async function correctVehicle(
   hass: HomeAssistant,
   sessionId: string,
   vehicleId: string,
+  confirmOverlap = false,
 ): Promise<Session> {
   const result = await hass.callWS<{ session: Session }>({
     type: "ev_charging/sessions/correct_vehicle",
     session_id: sessionId,
     vehicle_id: vehicleId,
+    ...(confirmOverlap ? { confirm_overlap: true } : {}),
   });
   return result.session;
 }
@@ -124,6 +128,7 @@ export interface SessionCreate {
   address?: string;
   note?: string;
   provider?: string;
+  confirm_overlap?: boolean;
 }
 
 // A full manual re-entry of a past charging session.
@@ -136,6 +141,22 @@ export async function createSession(
     ...fields,
   });
   return result.session;
+}
+
+export interface OverlapQuery {
+  session_id?: string;
+  vehicle_id?: string;
+  plug_start?: string;
+  plug_end?: string;
+}
+
+// The stored sessions a manual entry or change would overlap. Writes nothing.
+export async function checkOverlap(hass: HomeAssistant, query: OverlapQuery): Promise<Session[]> {
+  const result = await hass.callWS<{ sessions: Session[] }>({
+    type: "ev_charging/sessions/check_overlap",
+    ...query,
+  });
+  return result.sessions;
 }
 
 // Replaces the selected sessions by one merged session. With dryRun,

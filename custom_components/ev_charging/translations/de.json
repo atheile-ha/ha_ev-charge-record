@@ -607,6 +607,13 @@
         "field_energy_grid_kwh": "Netzanteil",
         "field_energy_solar_kwh": "Sonnenanteil",
         "field_cost": "Kosten",
+        "total_not_deliverable": "Nicht lieferbar",
+        "edit_confirm_estimate": "Schätzung bestätigen ({energy})",
+        "flag_overlap_conflict": "Überschneidung",
+        "overlap_warning": "Der Zeitraum überschneidet sich mit anderen Ladevorgängen dieses Fahrzeugs:",
+        "overlap_confirm": "Trotzdem speichern",
+        "edit_overlap_error": "Nicht gespeichert: Der Zeitraum überschneidet sich mit einem anderen Ladevorgang. Zum Speichern die Überschneidung bestätigen.",
+        "field_charge_type": "Ladeart",
         "field_address": "Adresse",
         "recent_title": "Letzte Ladevorgänge",
         "card_count": "Anzahl Ladevorgänge",
@@ -782,7 +789,9 @@
         "location_conflict": {
           "name": "Standortwiderspruch",
           "description": "Nur false wird angenommen; es hebt den Vermerk Standortwiderspruch auf."
-        }
+        },
+        "estimate_confirmed": { "name": "Schätzung bestätigt", "description": "Die geschätzte oder vom Fahrzeug gemeldete Energie als endgültig übernehmen." },
+        "confirm_overlap": { "name": "Überschneidung bestätigen", "description": "Speichern, obwohl sich der Zeitraum mit einem anderen Ladevorgang des Fahrzeugs überschneidet." }
       }
     },
     "delete_session": {
@@ -811,7 +820,8 @@
       "description": "Ordnet einen gespeicherten Ladevorgang einem anderen Fahrzeug zu, oder löst einen unzugeordneten auf.",
       "fields": {
         "id": { "name": "Session-ID", "description": "Die ID des Ladevorgangs." },
-        "vehicle_id": { "name": "Fahrzeug", "description": "Die ID des zuzuordnenden Fahrzeugs." }
+        "vehicle_id": { "name": "Fahrzeug", "description": "Die ID des zuzuordnenden Fahrzeugs." },
+        "confirm_overlap": { "name": "Überschneidung bestätigen", "description": "Speichern, obwohl sich der Zeitraum mit einem anderen Ladevorgang des Fahrzeugs überschneidet." }
       }
     },
     "create_session": {
@@ -836,7 +846,8 @@
         "cost": { "name": "Kosten", "description": "Von Hand eingetragene Kosten." },
         "address": { "name": "Adresse", "description": "Die Adresse des Ladeorts." },
         "note": { "name": "Notiz", "description": "Ein Freitext-Vermerk." },
-        "provider": { "name": "Anbieter", "description": "Der Name des Ladeanbieters." }
+        "provider": { "name": "Anbieter", "description": "Der Name des Ladeanbieters." },
+        "confirm_overlap": { "name": "Überschneidung bestätigen", "description": "Speichern, obwohl sich der Zeitraum mit einem anderen Ladevorgang des Fahrzeugs überschneidet." }
       }
     },
     "merge_sessions": {
@@ -854,7 +865,9 @@
     "session_operation_failed": { "message": "Die Änderung konnte nicht übernommen werden." },
     "session_not_flagged": { "message": "Nur ein markierter Ladevorgang lässt sich als geklärt kennzeichnen." },
     "location_conflict_not_set": { "message": "Die Markierung des Ladeortkonflikts lässt sich nur bei einem Ladevorgang entfernen, der sie trägt." },
-    "charge_type_not_correctable": { "message": "Die Ladeart lässt sich nur bei einem Ladevorgang korrigieren, dessen Ladeart heuristisch bestimmt wurde." },
+    "charge_type_not_correctable": { "message": "Die Ladeart lässt sich nur setzen, solange sie unbekannt ist oder aus der Ladeleistung abgeleitet wurde." },
+    "session_overlap": { "message": "Der Zeitraum überschneidet sich mit einem anderen Ladevorgang dieses Fahrzeugs. Zum Speichern die Überschneidung bestätigen." },
+    "estimate_not_available": { "message": "Es gibt keine geschätzte oder vom Fahrzeug gemeldete Energie zu bestätigen." },
     "plug_end_already_set": { "message": "Das Ende des Ladevorgangs ist bereits gesetzt." },
     "plug_end_before_start": { "message": "Das Ende muss nach dem Beginn liegen." },
     "plug_start_unreadable": { "message": "Der Beginn des Ladevorgangs {session_id} ist nicht lesbar." },

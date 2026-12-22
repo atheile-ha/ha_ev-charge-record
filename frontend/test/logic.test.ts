@@ -239,12 +239,14 @@ describe("summarizeSessions", () => {
       cost: 4.5,
       charge_duration_min: 100,
       open_followups: 2,
+      not_deliverable: 0,
     });
     expect(summarizeSessions(all.slice(0, 1))).toMatchObject({
       count: 1,
       energy_kwh: 10.5,
       energy_is_estimate: false,
       open_followups: 0,
+      not_deliverable: 0,
     });
   });
 
@@ -256,6 +258,7 @@ describe("summarizeSessions", () => {
       cost: 0,
       charge_duration_min: 0,
       open_followups: 0,
+      not_deliverable: 0,
     });
   });
 

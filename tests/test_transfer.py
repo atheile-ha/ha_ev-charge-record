@@ -1027,3 +1027,29 @@ async def test_no_identifier_reaches_the_journal_or_the_log(
     written = json.dumps(entries) + logged
     for value in SECRET_VALUES:
         assert value not in written
+
+
+def test_a_file_of_the_previous_schema_is_lifted() -> None:
+    """Sessions of an older file get the fields the current rules require."""
+    old = {
+        "format": TRANSFER_FORMAT,
+        "schema_version": 1,
+        "config": {"main": {"wallbox_seq": 0, "vehicle_seq": 0}, "subentries": []},
+        "sessions": {
+            "2026": [
+                {
+                    "id": "2026-06-01T10:00:00_v001",
+                    "location": "external",
+                    "plug_start": "2026-06-01T10:00:00+02:00",
+                    "identification_source": "manual",
+                    "energy_estimated_kwh": 10.0,
+                    "energy_kwh": 10.0,
+                    "status": "complete",
+                }
+            ]
+        },
+    }
+
+    (session,) = parse_export(old).sessions[2026]
+
+    assert session.estimate_confirmed

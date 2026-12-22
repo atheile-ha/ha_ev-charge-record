@@ -3,18 +3,18 @@
  * Copyright 2019 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const le = globalThis, Ue = le.ShadowRoot && (le.ShadyCSS === void 0 || le.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, De = Symbol(), Be = /* @__PURE__ */ new WeakMap();
-let ft = class {
+const ue = globalThis, Ne = ue.ShadowRoot && (ue.ShadyCSS === void 0 || ue.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, Ie = Symbol(), Ke = /* @__PURE__ */ new WeakMap();
+let $t = class {
   constructor(e, t, i) {
-    if (this._$cssResult$ = !0, i !== De) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
+    if (this._$cssResult$ = !0, i !== Ie) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
     this.cssText = e, this.t = t;
   }
   get styleSheet() {
     let e = this.o;
     const t = this.t;
-    if (Ue && e === void 0) {
+    if (Ne && e === void 0) {
       const i = t !== void 0 && t.length === 1;
-      i && (e = Be.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), i && Be.set(t, e));
+      i && (e = Ke.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), i && Ke.set(t, e));
     }
     return e;
   }
@@ -22,33 +22,33 @@ let ft = class {
     return this.cssText;
   }
 };
-const Pt = (r) => new ft(typeof r == "string" ? r : r + "", void 0, De), x = (r, ...e) => {
+const It = (r) => new $t(typeof r == "string" ? r : r + "", void 0, Ie), k = (r, ...e) => {
   const t = r.length === 1 ? r[0] : e.reduce((i, s, n) => i + ((a) => {
     if (a._$cssResult$ === !0) return a.cssText;
     if (typeof a == "number") return a;
     throw Error("Value passed to 'css' function must be a 'css' function result: " + a + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
   })(s) + r[n + 1], r[0]);
-  return new ft(t, r, De);
-}, Ut = (r, e) => {
-  if (Ue) r.adoptedStyleSheets = e.map((t) => t instanceof CSSStyleSheet ? t : t.styleSheet);
+  return new $t(t, r, Ie);
+}, zt = (r, e) => {
+  if (Ne) r.adoptedStyleSheets = e.map((t) => t instanceof CSSStyleSheet ? t : t.styleSheet);
   else for (const t of e) {
-    const i = document.createElement("style"), s = le.litNonce;
+    const i = document.createElement("style"), s = ue.litNonce;
     s !== void 0 && i.setAttribute("nonce", s), i.textContent = t.cssText, r.appendChild(i);
   }
-}, qe = Ue ? (r) => r : (r) => r instanceof CSSStyleSheet ? ((e) => {
+}, Ze = Ne ? (r) => r : (r) => r instanceof CSSStyleSheet ? ((e) => {
   let t = "";
   for (const i of e.cssRules) t += i.cssText;
-  return Pt(t);
+  return It(t);
 })(r) : r;
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const { is: Dt, defineProperty: Rt, getOwnPropertyDescriptor: It, getOwnPropertyNames: Nt, getOwnPropertySymbols: zt, getPrototypeOf: Ft } = Object, pe = globalThis, Ye = pe.trustedTypes, Ht = Ye ? Ye.emptyScript : "", Vt = pe.reactiveElementPolyfillSupport, X = (r, e) => r, ce = { toAttribute(r, e) {
+const { is: Ft, defineProperty: Vt, getOwnPropertyDescriptor: Ht, getOwnPropertyNames: Lt, getOwnPropertySymbols: jt, getPrototypeOf: Wt } = Object, ve = globalThis, Ge = ve.trustedTypes, Bt = Ge ? Ge.emptyScript : "", qt = ve.reactiveElementPolyfillSupport, re = (r, e) => r, _e = { toAttribute(r, e) {
   switch (e) {
     case Boolean:
-      r = r ? Ht : null;
+      r = r ? Bt : null;
       break;
     case Object:
     case Array:
@@ -73,23 +73,23 @@ const { is: Dt, defineProperty: Rt, getOwnPropertyDescriptor: It, getOwnProperty
       }
   }
   return t;
-} }, Re = (r, e) => !Dt(r, e), Ke = { attribute: !0, type: String, converter: ce, reflect: !1, useDefault: !1, hasChanged: Re };
-Symbol.metadata ??= Symbol("metadata"), pe.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
-let V = class extends HTMLElement {
+} }, ze = (r, e) => !Ft(r, e), Je = { attribute: !0, type: String, converter: _e, reflect: !1, useDefault: !1, hasChanged: ze };
+Symbol.metadata ??= Symbol("metadata"), ve.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
+let q = class extends HTMLElement {
   static addInitializer(e) {
     this._$Ei(), (this.l ??= []).push(e);
   }
   static get observedAttributes() {
     return this.finalize(), this._$Eh && [...this._$Eh.keys()];
   }
-  static createProperty(e, t = Ke) {
+  static createProperty(e, t = Je) {
     if (t.state && (t.attribute = !1), this._$Ei(), this.prototype.hasOwnProperty(e) && ((t = Object.create(t)).wrapped = !0), this.elementProperties.set(e, t), !t.noAccessor) {
       const i = Symbol(), s = this.getPropertyDescriptor(e, i, t);
-      s !== void 0 && Rt(this.prototype, e, s);
+      s !== void 0 && Vt(this.prototype, e, s);
     }
   }
   static getPropertyDescriptor(e, t, i) {
-    const { get: s, set: n } = It(this.prototype, e) ?? { get() {
+    const { get: s, set: n } = Ht(this.prototype, e) ?? { get() {
       return this[t];
     }, set(a) {
       this[t] = a;
@@ -100,17 +100,17 @@ let V = class extends HTMLElement {
     }, configurable: !0, enumerable: !0 };
   }
   static getPropertyOptions(e) {
-    return this.elementProperties.get(e) ?? Ke;
+    return this.elementProperties.get(e) ?? Je;
   }
   static _$Ei() {
-    if (this.hasOwnProperty(X("elementProperties"))) return;
-    const e = Ft(this);
+    if (this.hasOwnProperty(re("elementProperties"))) return;
+    const e = Wt(this);
     e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
   }
   static finalize() {
-    if (this.hasOwnProperty(X("finalized"))) return;
-    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(X("properties"))) {
-      const t = this.properties, i = [...Nt(t), ...zt(t)];
+    if (this.hasOwnProperty(re("finalized"))) return;
+    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(re("properties"))) {
+      const t = this.properties, i = [...Lt(t), ...jt(t)];
       for (const s of i) this.createProperty(s, t[s]);
     }
     const e = this[Symbol.metadata];
@@ -129,8 +129,8 @@ let V = class extends HTMLElement {
     const t = [];
     if (Array.isArray(e)) {
       const i = new Set(e.flat(1 / 0).reverse());
-      for (const s of i) t.unshift(qe(s));
-    } else e !== void 0 && t.push(qe(e));
+      for (const s of i) t.unshift(Ze(s));
+    } else e !== void 0 && t.push(Ze(e));
     return t;
   }
   static _$Eu(e, t) {
@@ -156,7 +156,7 @@ let V = class extends HTMLElement {
   }
   createRenderRoot() {
     const e = this.shadowRoot ?? this.attachShadow(this.constructor.shadowRootOptions);
-    return Ut(e, this.constructor.elementStyles), e;
+    return zt(e, this.constructor.elementStyles), e;
   }
   connectedCallback() {
     this.renderRoot ??= this.createRenderRoot(), this.enableUpdating(!0), this._$EO?.forEach((e) => e.hostConnected?.());
@@ -172,14 +172,14 @@ let V = class extends HTMLElement {
   _$ET(e, t) {
     const i = this.constructor.elementProperties.get(e), s = this.constructor._$Eu(e, i);
     if (s !== void 0 && i.reflect === !0) {
-      const n = (i.converter?.toAttribute !== void 0 ? i.converter : ce).toAttribute(t, i.type);
+      const n = (i.converter?.toAttribute !== void 0 ? i.converter : _e).toAttribute(t, i.type);
       this._$Em = e, n == null ? this.removeAttribute(s) : this.setAttribute(s, n), this._$Em = null;
     }
   }
   _$AK(e, t) {
     const i = this.constructor, s = i._$Eh.get(e);
     if (s !== void 0 && this._$Em !== s) {
-      const n = i.getPropertyOptions(s), a = typeof n.converter == "function" ? { fromAttribute: n.converter } : n.converter?.fromAttribute !== void 0 ? n.converter : ce;
+      const n = i.getPropertyOptions(s), a = typeof n.converter == "function" ? { fromAttribute: n.converter } : n.converter?.fromAttribute !== void 0 ? n.converter : _e;
       this._$Em = s;
       const c = a.fromAttribute(t, n.type);
       this[s] = c ?? this._$Ej?.get(s) ?? c, this._$Em = null;
@@ -188,7 +188,7 @@ let V = class extends HTMLElement {
   requestUpdate(e, t, i, s = !1, n) {
     if (e !== void 0) {
       const a = this.constructor;
-      if (s === !1 && (n = this[e]), i ??= a.getPropertyOptions(e), !((i.hasChanged ?? Re)(n, t) || i.useDefault && i.reflect && n === this._$Ej?.get(e) && !this.hasAttribute(a._$Eu(e, i)))) return;
+      if (s === !1 && (n = this[e]), i ??= a.getPropertyOptions(e), !((i.hasChanged ?? ze)(n, t) || i.useDefault && i.reflect && n === this._$Ej?.get(e) && !this.hasAttribute(a._$Eu(e, i)))) return;
       this.C(e, t, i);
     }
     this.isUpdatePending === !1 && (this._$ES = this._$EP());
@@ -256,75 +256,75 @@ let V = class extends HTMLElement {
   firstUpdated(e) {
   }
 };
-V.elementStyles = [], V.shadowRootOptions = { mode: "open" }, V[X("elementProperties")] = /* @__PURE__ */ new Map(), V[X("finalized")] = /* @__PURE__ */ new Map(), Vt?.({ ReactiveElement: V }), (pe.reactiveElementVersions ??= []).push("2.1.2");
+q.elementStyles = [], q.shadowRootOptions = { mode: "open" }, q[re("elementProperties")] = /* @__PURE__ */ new Map(), q[re("finalized")] = /* @__PURE__ */ new Map(), qt?.({ ReactiveElement: q }), (ve.reactiveElementVersions ??= []).push("2.1.2");
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const Ie = globalThis, Ze = (r) => r, de = Ie.trustedTypes, Ge = de ? de.createPolicy("lit-html", { createHTML: (r) => r }) : void 0, gt = "$lit$", T = `lit$${Math.random().toFixed(9).slice(2)}$`, mt = "?" + T, Lt = `<${mt}>`, N = document, Q = () => N.createComment(""), ee = (r) => r === null || typeof r != "object" && typeof r != "function", Ne = Array.isArray, jt = (r) => Ne(r) || typeof r?.[Symbol.iterator] == "function", ye = `[ 	
-\f\r]`, K = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Xe = /-->/g, Je = />/g, D = RegExp(`>|${ye}(?:([^\\s"'>=/]+)(${ye}*=${ye}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`, "g"), Qe = /'/g, et = /"/g, vt = /^(?:script|style|textarea|title)$/i, Wt = (r) => (e, ...t) => ({ _$litType$: r, strings: e, values: t }), o = Wt(1), z = Symbol.for("lit-noChange"), d = Symbol.for("lit-nothing"), tt = /* @__PURE__ */ new WeakMap(), R = N.createTreeWalker(N, 129);
-function $t(r, e) {
-  if (!Ne(r) || !r.hasOwnProperty("raw")) throw Error("invalid template strings array");
-  return Ge !== void 0 ? Ge.createHTML(e) : e;
+const Fe = globalThis, Xe = (r) => r, pe = Fe.trustedTypes, Qe = pe ? pe.createPolicy("lit-html", { createHTML: (r) => r }) : void 0, yt = "$lit$", R = `lit$${Math.random().toFixed(9).slice(2)}$`, bt = "?" + R, Yt = `<${bt}>`, L = document, se = () => L.createComment(""), ne = (r) => r === null || typeof r != "object" && typeof r != "function", Ve = Array.isArray, Kt = (r) => Ve(r) || typeof r?.[Symbol.iterator] == "function", ke = `[ 	
+\f\r]`, Q = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, et = /-->/g, tt = />/g, V = RegExp(`>|${ke}(?:([^\\s"'>=/]+)(${ke}*=${ke}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`, "g"), rt = /'/g, it = /"/g, wt = /^(?:script|style|textarea|title)$/i, Zt = (r) => (e, ...t) => ({ _$litType$: r, strings: e, values: t }), o = Zt(1), j = Symbol.for("lit-noChange"), d = Symbol.for("lit-nothing"), st = /* @__PURE__ */ new WeakMap(), H = L.createTreeWalker(L, 129);
+function xt(r, e) {
+  if (!Ve(r) || !r.hasOwnProperty("raw")) throw Error("invalid template strings array");
+  return Qe !== void 0 ? Qe.createHTML(e) : e;
 }
-const Bt = (r, e) => {
+const Gt = (r, e) => {
   const t = r.length - 1, i = [];
-  let s, n = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", a = K;
+  let s, n = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", a = Q;
   for (let c = 0; c < t; c++) {
     const l = r[c];
-    let h, p, u = -1, $ = 0;
-    for (; $ < l.length && (a.lastIndex = $, p = a.exec(l), p !== null); ) $ = a.lastIndex, a === K ? p[1] === "!--" ? a = Xe : p[1] !== void 0 ? a = Je : p[2] !== void 0 ? (vt.test(p[2]) && (s = RegExp("</" + p[2], "g")), a = D) : p[3] !== void 0 && (a = D) : a === D ? p[0] === ">" ? (a = s ?? K, u = -1) : p[1] === void 0 ? u = -2 : (u = a.lastIndex - p[2].length, h = p[1], a = p[3] === void 0 ? D : p[3] === '"' ? et : Qe) : a === et || a === Qe ? a = D : a === Xe || a === Je ? a = K : (a = D, s = void 0);
-    const S = a === D && r[c + 1].startsWith("/>") ? " " : "";
-    n += a === K ? l + Lt : u >= 0 ? (i.push(h), l.slice(0, u) + gt + l.slice(u) + T + S) : l + T + (u === -2 ? c : S);
+    let _, p, h = -1, v = 0;
+    for (; v < l.length && (a.lastIndex = v, p = a.exec(l), p !== null); ) v = a.lastIndex, a === Q ? p[1] === "!--" ? a = et : p[1] !== void 0 ? a = tt : p[2] !== void 0 ? (wt.test(p[2]) && (s = RegExp("</" + p[2], "g")), a = V) : p[3] !== void 0 && (a = V) : a === V ? p[0] === ">" ? (a = s ?? Q, h = -1) : p[1] === void 0 ? h = -2 : (h = a.lastIndex - p[2].length, _ = p[1], a = p[3] === void 0 ? V : p[3] === '"' ? it : rt) : a === it || a === rt ? a = V : a === et || a === tt ? a = Q : (a = V, s = void 0);
+    const b = a === V && r[c + 1].startsWith("/>") ? " " : "";
+    n += a === Q ? l + Yt : h >= 0 ? (i.push(_), l.slice(0, h) + yt + l.slice(h) + R + b) : l + R + (h === -2 ? c : b);
   }
-  return [$t(r, n + (r[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), i];
+  return [xt(r, n + (r[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), i];
 };
-class te {
+class ae {
   constructor({ strings: e, _$litType$: t }, i) {
     let s;
     this.parts = [];
     let n = 0, a = 0;
-    const c = e.length - 1, l = this.parts, [h, p] = Bt(e, t);
-    if (this.el = te.createElement(h, i), R.currentNode = this.el.content, t === 2 || t === 3) {
-      const u = this.el.content.firstChild;
-      u.replaceWith(...u.childNodes);
+    const c = e.length - 1, l = this.parts, [_, p] = Gt(e, t);
+    if (this.el = ae.createElement(_, i), H.currentNode = this.el.content, t === 2 || t === 3) {
+      const h = this.el.content.firstChild;
+      h.replaceWith(...h.childNodes);
     }
-    for (; (s = R.nextNode()) !== null && l.length < c; ) {
+    for (; (s = H.nextNode()) !== null && l.length < c; ) {
       if (s.nodeType === 1) {
-        if (s.hasAttributes()) for (const u of s.getAttributeNames()) if (u.endsWith(gt)) {
-          const $ = p[a++], S = s.getAttribute(u).split(T), oe = /([.?@])?(.*)/.exec($);
-          l.push({ type: 1, index: n, name: oe[2], strings: S, ctor: oe[1] === "." ? Yt : oe[1] === "?" ? Kt : oe[1] === "@" ? Zt : fe }), s.removeAttribute(u);
-        } else u.startsWith(T) && (l.push({ type: 6, index: n }), s.removeAttribute(u));
-        if (vt.test(s.tagName)) {
-          const u = s.textContent.split(T), $ = u.length - 1;
-          if ($ > 0) {
-            s.textContent = de ? de.emptyScript : "";
-            for (let S = 0; S < $; S++) s.append(u[S], Q()), R.nextNode(), l.push({ type: 2, index: ++n });
-            s.append(u[$], Q());
+        if (s.hasAttributes()) for (const h of s.getAttributeNames()) if (h.endsWith(yt)) {
+          const v = p[a++], b = s.getAttribute(h).split(R), F = /([.?@])?(.*)/.exec(v);
+          l.push({ type: 1, index: n, name: F[2], strings: b, ctor: F[1] === "." ? Xt : F[1] === "?" ? Qt : F[1] === "@" ? er : $e }), s.removeAttribute(h);
+        } else h.startsWith(R) && (l.push({ type: 6, index: n }), s.removeAttribute(h));
+        if (wt.test(s.tagName)) {
+          const h = s.textContent.split(R), v = h.length - 1;
+          if (v > 0) {
+            s.textContent = pe ? pe.emptyScript : "";
+            for (let b = 0; b < v; b++) s.append(h[b], se()), H.nextNode(), l.push({ type: 2, index: ++n });
+            s.append(h[v], se());
           }
         }
-      } else if (s.nodeType === 8) if (s.data === mt) l.push({ type: 2, index: n });
+      } else if (s.nodeType === 8) if (s.data === bt) l.push({ type: 2, index: n });
       else {
-        let u = -1;
-        for (; (u = s.data.indexOf(T, u + 1)) !== -1; ) l.push({ type: 7, index: n }), u += T.length - 1;
+        let h = -1;
+        for (; (h = s.data.indexOf(R, h + 1)) !== -1; ) l.push({ type: 7, index: n }), h += R.length - 1;
       }
       n++;
     }
   }
   static createElement(e, t) {
-    const i = N.createElement("template");
+    const i = L.createElement("template");
     return i.innerHTML = e, i;
   }
 }
-function j(r, e, t = r, i) {
-  if (e === z) return e;
+function K(r, e, t = r, i) {
+  if (e === j) return e;
   let s = i !== void 0 ? t._$Co?.[i] : t._$Cl;
-  const n = ee(e) ? void 0 : e._$litDirective$;
-  return s?.constructor !== n && (s?._$AO?.(!1), n === void 0 ? s = void 0 : (s = new n(r), s._$AT(r, t, i)), i !== void 0 ? (t._$Co ??= [])[i] = s : t._$Cl = s), s !== void 0 && (e = j(r, s._$AS(r, e.values), s, i)), e;
+  const n = ne(e) ? void 0 : e._$litDirective$;
+  return s?.constructor !== n && (s?._$AO?.(!1), n === void 0 ? s = void 0 : (s = new n(r), s._$AT(r, t, i)), i !== void 0 ? (t._$Co ??= [])[i] = s : t._$Cl = s), s !== void 0 && (e = K(r, s._$AS(r, e.values), s, i)), e;
 }
-class qt {
+class Jt {
   constructor(e, t) {
     this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
   }
@@ -335,24 +335,24 @@ class qt {
     return this._$AM._$AU;
   }
   u(e) {
-    const { el: { content: t }, parts: i } = this._$AD, s = (e?.creationScope ?? N).importNode(t, !0);
-    R.currentNode = s;
-    let n = R.nextNode(), a = 0, c = 0, l = i[0];
+    const { el: { content: t }, parts: i } = this._$AD, s = (e?.creationScope ?? L).importNode(t, !0);
+    H.currentNode = s;
+    let n = H.nextNode(), a = 0, c = 0, l = i[0];
     for (; l !== void 0; ) {
       if (a === l.index) {
-        let h;
-        l.type === 2 ? h = new ie(n, n.nextSibling, this, e) : l.type === 1 ? h = new l.ctor(n, l.name, l.strings, this, e) : l.type === 6 && (h = new Gt(n, this, e)), this._$AV.push(h), l = i[++c];
+        let _;
+        l.type === 2 ? _ = new le(n, n.nextSibling, this, e) : l.type === 1 ? _ = new l.ctor(n, l.name, l.strings, this, e) : l.type === 6 && (_ = new tr(n, this, e)), this._$AV.push(_), l = i[++c];
       }
-      a !== l?.index && (n = R.nextNode(), a++);
+      a !== l?.index && (n = H.nextNode(), a++);
     }
-    return R.currentNode = N, s;
+    return H.currentNode = L, s;
   }
   p(e) {
     let t = 0;
     for (const i of this._$AV) i !== void 0 && (i.strings !== void 0 ? (i._$AI(e, i, t), t += i.strings.length - 2) : i._$AI(e[t])), t++;
   }
 }
-class ie {
+class le {
   get _$AU() {
     return this._$AM?._$AU ?? this._$Cv;
   }
@@ -371,7 +371,7 @@ class ie {
     return this._$AB;
   }
   _$AI(e, t = this) {
-    e = j(this, e, t), ee(e) ? e === d || e == null || e === "" ? (this._$AH !== d && this._$AR(), this._$AH = d) : e !== this._$AH && e !== z && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : jt(e) ? this.k(e) : this._(e);
+    e = K(this, e, t), ne(e) ? e === d || e == null || e === "" ? (this._$AH !== d && this._$AR(), this._$AH = d) : e !== this._$AH && e !== j && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : Kt(e) ? this.k(e) : this._(e);
   }
   O(e) {
     return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -380,38 +380,38 @@ class ie {
     this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
   }
   _(e) {
-    this._$AH !== d && ee(this._$AH) ? this._$AA.nextSibling.data = e : this.T(N.createTextNode(e)), this._$AH = e;
+    this._$AH !== d && ne(this._$AH) ? this._$AA.nextSibling.data = e : this.T(L.createTextNode(e)), this._$AH = e;
   }
   $(e) {
-    const { values: t, _$litType$: i } = e, s = typeof i == "number" ? this._$AC(e) : (i.el === void 0 && (i.el = te.createElement($t(i.h, i.h[0]), this.options)), i);
+    const { values: t, _$litType$: i } = e, s = typeof i == "number" ? this._$AC(e) : (i.el === void 0 && (i.el = ae.createElement(xt(i.h, i.h[0]), this.options)), i);
     if (this._$AH?._$AD === s) this._$AH.p(t);
     else {
-      const n = new qt(s, this), a = n.u(this.options);
+      const n = new Jt(s, this), a = n.u(this.options);
       n.p(t), this.T(a), this._$AH = n;
     }
   }
   _$AC(e) {
-    let t = tt.get(e.strings);
-    return t === void 0 && tt.set(e.strings, t = new te(e)), t;
+    let t = st.get(e.strings);
+    return t === void 0 && st.set(e.strings, t = new ae(e)), t;
   }
   k(e) {
-    Ne(this._$AH) || (this._$AH = [], this._$AR());
+    Ve(this._$AH) || (this._$AH = [], this._$AR());
     const t = this._$AH;
     let i, s = 0;
-    for (const n of e) s === t.length ? t.push(i = new ie(this.O(Q()), this.O(Q()), this, this.options)) : i = t[s], i._$AI(n), s++;
+    for (const n of e) s === t.length ? t.push(i = new le(this.O(se()), this.O(se()), this, this.options)) : i = t[s], i._$AI(n), s++;
     s < t.length && (this._$AR(i && i._$AB.nextSibling, s), t.length = s);
   }
   _$AR(e = this._$AA.nextSibling, t) {
     for (this._$AP?.(!1, !0, t); e !== this._$AB; ) {
-      const i = Ze(e).nextSibling;
-      Ze(e).remove(), e = i;
+      const i = Xe(e).nextSibling;
+      Xe(e).remove(), e = i;
     }
   }
   setConnected(e) {
     this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
   }
 }
-class fe {
+class $e {
   get tagName() {
     return this.element.tagName;
   }
@@ -424,11 +424,11 @@ class fe {
   _$AI(e, t = this, i, s) {
     const n = this.strings;
     let a = !1;
-    if (n === void 0) e = j(this, e, t, 0), a = !ee(e) || e !== this._$AH && e !== z, a && (this._$AH = e);
+    if (n === void 0) e = K(this, e, t, 0), a = !ne(e) || e !== this._$AH && e !== j, a && (this._$AH = e);
     else {
       const c = e;
-      let l, h;
-      for (e = n[0], l = 0; l < n.length - 1; l++) h = j(this, c[i + l], t, l), h === z && (h = this._$AH[l]), a ||= !ee(h) || h !== this._$AH[l], h === d ? e = d : e !== d && (e += (h ?? "") + n[l + 1]), this._$AH[l] = h;
+      let l, _;
+      for (e = n[0], l = 0; l < n.length - 1; l++) _ = K(this, c[i + l], t, l), _ === j && (_ = this._$AH[l]), a ||= !ne(_) || _ !== this._$AH[l], _ === d ? e = d : e !== d && (e += (_ ?? "") + n[l + 1]), this._$AH[l] = _;
     }
     a && !s && this.j(e);
   }
@@ -436,7 +436,7 @@ class fe {
     e === d ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
   }
 }
-class Yt extends fe {
+class Xt extends $e {
   constructor() {
     super(...arguments), this.type = 3;
   }
@@ -444,7 +444,7 @@ class Yt extends fe {
     this.element[this.name] = e === d ? void 0 : e;
   }
 }
-class Kt extends fe {
+class Qt extends $e {
   constructor() {
     super(...arguments), this.type = 4;
   }
@@ -452,12 +452,12 @@ class Kt extends fe {
     this.element.toggleAttribute(this.name, !!e && e !== d);
   }
 }
-class Zt extends fe {
+class er extends $e {
   constructor(e, t, i, s, n) {
     super(e, t, i, s, n), this.type = 5;
   }
   _$AI(e, t = this) {
-    if ((e = j(this, e, t, 0) ?? d) === z) return;
+    if ((e = K(this, e, t, 0) ?? d) === j) return;
     const i = this._$AH, s = e === d && i !== d || e.capture !== i.capture || e.once !== i.once || e.passive !== i.passive, n = e !== d && (i === d || s);
     s && this.element.removeEventListener(this.name, this, i), n && this.element.addEventListener(this.name, this, e), this._$AH = e;
   }
@@ -465,7 +465,7 @@ class Zt extends fe {
     typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
   }
 }
-class Gt {
+class tr {
   constructor(e, t, i) {
     this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = i;
   }
@@ -473,17 +473,17 @@ class Gt {
     return this._$AM._$AU;
   }
   _$AI(e) {
-    j(this, e);
+    K(this, e);
   }
 }
-const Xt = Ie.litHtmlPolyfillSupport;
-Xt?.(te, ie), (Ie.litHtmlVersions ??= []).push("3.3.3");
-const Jt = (r, e, t) => {
+const rr = Fe.litHtmlPolyfillSupport;
+rr?.(ae, le), (Fe.litHtmlVersions ??= []).push("3.3.3");
+const ir = (r, e, t) => {
   const i = t?.renderBefore ?? e;
   let s = i._$litPart$;
   if (s === void 0) {
     const n = t?.renderBefore ?? null;
-    i._$litPart$ = s = new ie(e.insertBefore(Q(), n), n, void 0, t ?? {});
+    i._$litPart$ = s = new le(e.insertBefore(se(), n), n, void 0, t ?? {});
   }
   return s._$AI(r), s;
 };
@@ -492,8 +492,8 @@ const Jt = (r, e, t) => {
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const ze = globalThis;
-let b = class extends V {
+const He = globalThis;
+let w = class extends q {
   constructor() {
     super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
   }
@@ -503,7 +503,7 @@ let b = class extends V {
   }
   update(e) {
     const t = this.render();
-    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Jt(t, this.renderRoot, this.renderOptions);
+    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = ir(t, this.renderRoot, this.renderOptions);
   }
   connectedCallback() {
     super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -512,19 +512,19 @@ let b = class extends V {
     super.disconnectedCallback(), this._$Do?.setConnected(!1);
   }
   render() {
-    return z;
+    return j;
   }
 };
-b._$litElement$ = !0, b.finalized = !0, ze.litElementHydrateSupport?.({ LitElement: b });
-const Qt = ze.litElementPolyfillSupport;
-Qt?.({ LitElement: b });
-(ze.litElementVersions ??= []).push("4.2.2");
+w._$litElement$ = !0, w.finalized = !0, He.litElementHydrateSupport?.({ LitElement: w });
+const sr = He.litElementPolyfillSupport;
+sr?.({ LitElement: w });
+(He.litElementVersions ??= []).push("4.2.2");
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const er = { attribute: !0, type: String, converter: ce, reflect: !1, hasChanged: Re }, tr = (r = er, e, t) => {
+const nr = { attribute: !0, type: String, converter: _e, reflect: !1, hasChanged: ze }, ar = (r = nr, e, t) => {
   const { kind: i, metadata: s } = t;
   let n = globalThis.litPropertyMetadata.get(s);
   if (n === void 0 && globalThis.litPropertyMetadata.set(s, n = /* @__PURE__ */ new Map()), i === "setter" && ((r = Object.create(r)).wrapped = !0), n.set(t.name, r), i === "accessor") {
@@ -546,7 +546,7 @@ const er = { attribute: !0, type: String, converter: ce, reflect: !1, hasChanged
   throw Error("Unsupported decorator location: " + i);
 };
 function m(r) {
-  return (e, t) => typeof t == "object" ? tr(r, e, t) : ((i, s, n) => {
+  return (e, t) => typeof t == "object" ? ar(r, e, t) : ((i, s, n) => {
     const a = s.hasOwnProperty(n);
     return s.constructor.createProperty(n, i), a ? Object.getOwnPropertyDescriptor(s, n) : void 0;
   })(r, e, t);
@@ -556,23 +556,23 @@ function m(r) {
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-function _(r) {
+function u(r) {
   return m({ ...r, state: !0, attribute: !1 });
 }
 const y = "–";
-function O(r, e, t) {
+function N(r, e, t) {
   return new Intl.NumberFormat(e, {
     minimumFractionDigits: t,
     maximumFractionDigits: t
   }).format(r);
 }
-function w(r, e, t = !1) {
-  return r === null ? y : `${t ? "~" : ""}${O(r, e, 3)} kWh`;
+function x(r, e, t = !1) {
+  return r === null ? y : `${t ? "~" : ""}${N(r, e, 3)} kWh`;
 }
-function rt(r, e, t = !1) {
-  return r === null ? y : `${t ? "~" : ""}${O(r, e, 0)} kWh`;
+function nt(r, e, t = !1) {
+  return r === null ? y : `${t ? "~" : ""}${N(r, e, 0)} kWh`;
 }
-function it(r, e, t) {
+function at(r, e, t) {
   if (r === null)
     return y;
   try {
@@ -583,25 +583,25 @@ function it(r, e, t) {
       maximumFractionDigits: 0
     }).format(r);
   } catch {
-    return `${O(r, e, 0)} ${t}`;
+    return `${N(r, e, 0)} ${t}`;
   }
 }
-function st(r) {
+function ot(r) {
   if (r === null)
     return y;
   const e = Math.round(r);
   return e < 60 ? `${e} min` : `${Math.round(e / 60)} h`;
 }
-function W(r, e, t) {
+function Z(r, e, t) {
   if (r === null)
     return y;
   try {
     return new Intl.NumberFormat(e, { style: "currency", currency: t }).format(r);
   } catch {
-    return `${O(r, e, 2)} ${t}`;
+    return `${N(r, e, 2)} ${t}`;
   }
 }
-function rr(r, e, t) {
+function or(r, e, t) {
   if (r === null)
     return y;
   try {
@@ -612,7 +612,7 @@ function rr(r, e, t) {
       maximumFractionDigits: 4
     }).format(r)} / kWh`;
   } catch {
-    return `${O(r, e, 4)} ${t} / kWh`;
+    return `${N(r, e, 4)} ${t} / kWh`;
   }
 }
 function E(r) {
@@ -624,16 +624,16 @@ function E(r) {
   const t = Math.floor(e / 60), i = String(e % 60).padStart(2, "0");
   return `${t}:${i} h`;
 }
-function M(r, e) {
-  return r === null ? y : `${O(r, e, 0)} %`;
+function D(r, e) {
+  return r === null ? y : `${N(r, e, 0)} %`;
 }
-function Fe(r, e) {
-  return r === null ? y : `${O(r, e, 0)} km`;
+function Le(r, e) {
+  return r === null ? y : `${N(r, e, 0)} km`;
 }
-function yt(r, e) {
-  return r === null ? y : `${O(r, e, 1)} kW`;
+function kt(r, e) {
+  return r === null ? y : `${N(r, e, 1)} kW`;
 }
-function I(r, e, t) {
+function C(r, e, t) {
   return r === null ? y : new Intl.DateTimeFormat(e, {
     weekday: "short",
     year: "numeric",
@@ -644,114 +644,114 @@ function I(r, e, t) {
     timeZone: t
   }).format(new Date(r));
 }
-function he(r, e, t) {
+function fe(r, e, t) {
   return r === null ? y : new Intl.DateTimeFormat(e, {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: t
   }).format(new Date(r));
 }
-function be(r, e, t) {
+function Se(r, e, t) {
   return new Intl.DateTimeFormat(e, { month: t, timeZone: "UTC" }).format(
     new Date(Date.UTC(2026, r - 1, 1))
   );
 }
-function ge(r, e) {
+function ye(r, e) {
   const t = () => e();
   return r.connection.addEventListener("ready", t), () => r.connection.removeEventListener("ready", t);
 }
-function ir(r) {
+function lr(r) {
   return r.failed ? { kind: "retry" } : r.started ? { kind: "reload", year: r.year, open: r.open } : { kind: "none" };
 }
-const sr = "component.ev_charging.selector.panel.options.";
-function F(r) {
+const cr = "component.ev_charging.selector.panel.options.";
+function W(r) {
   return (e, t) => {
-    const i = r[sr + e];
+    const i = r[cr + e];
     return i === void 0 ? e : t ? i.replace(
       /\{(\w+)\}/g,
       (s, n) => n in t ? String(t[n]) : s
     ) : i;
   };
 }
-const we = /* @__PURE__ */ new Map();
-function se(r) {
+const Ee = /* @__PURE__ */ new Map();
+function ce(r) {
   const e = r.language;
-  let t = we.get(e);
+  let t = Ee.get(e);
   return t === void 0 && (t = r.callWS({
     type: "frontend/get_translations",
     language: e,
     category: "selector",
     integration: ["ev_charging"]
-  }).then((i) => F(i.resources)), t.catch(() => we.delete(e)), we.set(e, t)), t;
+  }).then((i) => W(i.resources)), t.catch(() => Ee.delete(e)), Ee.set(e, t)), t;
 }
-const He = 6e4;
-function nr(r, e, t) {
+const je = 6e4;
+function dr(r, e, t) {
   if (r.net_duration_min === null)
     return null;
   const i = r.state === "charging";
-  return r.net_duration_min + (i ? (t - e) / He : 0);
+  return r.net_duration_min + (i ? (t - e) / je : 0);
 }
-function ar(r, e) {
-  return r.session_start === null ? null : Math.max((e - new Date(r.session_start).getTime()) / He, 0);
+function hr(r, e) {
+  return r.session_start === null ? null : Math.max((e - new Date(r.session_start).getTime()) / je, 0);
 }
-function or(r, e) {
+function ur(r, e) {
   if (r.charge_end === null)
     return null;
-  const t = (new Date(r.charge_end).getTime() - e) / He;
+  const t = (new Date(r.charge_end).getTime() - e) / je;
   return t > 0 ? t : null;
 }
-function lr(r) {
+function _r(r) {
   const e = r.energy_grid_kwh, t = r.energy_solar_kwh;
   return e === null || t === null || e + t <= 0 ? null : t / (e + t) * 100;
 }
-function cr(r) {
+function pr(r) {
   let e = 0, t = 0;
   for (const i of r)
     i.energy_grid_kwh !== null && i.energy_solar_kwh !== null && (e += i.energy_grid_kwh, t += i.energy_solar_kwh);
   return e + t > 0 ? t / (e + t) * 100 : null;
 }
-function Te(r, e) {
+function Ue(r, e) {
   const t = (i) => new Intl.DateTimeFormat("en-CA", {
     timeZone: e.timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
   }).format(i);
-  return t(new Date(r).getTime()) === t(e.now) ? he(r, e.locale, e.timeZone) : I(r, e.locale, e.timeZone);
+  return t(new Date(r).getTime()) === t(e.now) ? fe(r, e.locale, e.timeZone) : C(r, e.locale, e.timeZone);
 }
-function dr(r) {
+function fr(r) {
   return r("live_title");
 }
-function hr(r, e) {
+function gr(r, e) {
   if (r.kind === "external")
     return e("live_block_external");
   const t = r.wallbox?.name.trim();
   return t || e("live_title");
 }
-function ur(r, e, t) {
+function mr(r, e, t) {
   if (r.soc_start === null && r.soc === null)
     return null;
-  const i = r.soc_start !== null && r.soc !== null ? `${M(r.soc_start, t)} → ${M(r.soc, t)}` : M(r.soc ?? r.soc_start, t);
+  const i = r.soc_start !== null && r.soc !== null ? `${D(r.soc_start, t)} → ${D(r.soc, t)}` : D(r.soc ?? r.soc_start, t);
   return r.soc_target === null ? i : `${i} (${e("live_soc_target", { target: r.soc_target })})`;
 }
-function _r(r, e, t) {
+function vr(r, e, t) {
   const i = [
-    r.odometer_km === null ? null : Fe(r.odometer_km, t),
-    ur(r, e, t)
+    r.odometer_km === null ? null : Le(r.odometer_km, t),
+    mr(r, e, t)
   ].filter((s) => s !== null);
   return i.length === 0 ? null : i.join(" · ");
 }
-function pr(r, e, t) {
-  return r.charge_end !== null ? he(r.charge_end, t.locale, t.timeZone) : r.charge_end_missing === "no_power" ? e("live_charge_end_no_power") : null;
+function $r(r, e, t) {
+  return r.charge_end !== null ? fe(r.charge_end, t.locale, t.timeZone) : r.charge_end_missing === "no_power" ? e("live_charge_end_no_power") : null;
 }
-const fr = {
+const yr = {
   ac: "charge_type_ac",
   dc: "charge_type_dc"
 };
-function gr(r, e) {
-  return r.charge_type === null ? null : e(fr[r.charge_type]);
+function br(r, e) {
+  return r.charge_type === null ? null : e(yr[r.charge_type]);
 }
-function mr(r, e) {
+function wr(r, e) {
   switch (r.plug?.state) {
     case "not_connected":
       return e("live_idle_not_connected");
@@ -761,8 +761,8 @@ function mr(r, e) {
       return e("live_idle");
   }
 }
-function vr(r, e, t) {
-  const i = r.state_since === null ? null : Te(r.state_since, t);
+function xr(r, e, t) {
+  const i = r.state_since === null ? null : Ue(r.state_since, t);
   switch (r.state) {
     case "candidate":
       return e("live_status_candidate");
@@ -778,10 +778,10 @@ function vr(r, e, t) {
       return e("live_idle");
   }
 }
-function $r(r, e) {
+function kr(r, e) {
   return r.phase_count === 0 ? null : r.phase_count === 1 ? e("live_phase_one") : e("live_phase_other", { count: r.phase_count });
 }
-function yr(r, e, t) {
+function Sr(r, e, t) {
   const i = r.plug;
   if (i === null)
     return "";
@@ -792,30 +792,30 @@ function yr(r, e, t) {
       return e("live_plug_not_connected");
     default:
       return i.unavailable_since !== null && i.timeout_at !== null ? e("live_plug_unavailable_timeout", {
-        since: Te(i.unavailable_since, t),
-        timeout: Te(i.timeout_at, t)
+        since: Ue(i.unavailable_since, t),
+        timeout: Ue(i.timeout_at, t)
       }) : e("live_plug_unavailable");
   }
 }
-function br(r, e) {
+function Er(r, e) {
   return r.vehicle_guest ? e("live_vehicle_guest") : r.vehicle !== null ? r.vehicle.name : r.identification_decided ? e("unassigned") : e("live_assign_detecting");
 }
-const wr = {
+const Cr = {
   rfid: "identification_rfid",
   emaid: "identification_emaid",
   vehicle_api: "identification_vehicle_api",
   manual: "identification_manual"
 };
-function bt(r, e) {
+function St(r, e) {
   const t = r.identification_source;
   if (!r.identification_decided || r.vehicle === null || t === null)
     return null;
-  const i = wr[t];
+  const i = Cr[t];
   return i === void 0 ? null : e("live_assign_via", { source: e(i) });
 }
-function xr(r, e) {
+function Ar(r, e) {
   const t = r.identification_read;
-  if (t === null || t.state === "read" && bt(r, e) !== null)
+  if (t === null || t.state === "read" && St(r, e) !== null)
     return null;
   switch (t.state) {
     case "reading":
@@ -832,26 +832,26 @@ function xr(r, e) {
       return e("live_read_unreadable");
   }
 }
-function Sr(r, e) {
+function Tr(r, e) {
   if (r.counter === null || r.counter.authoritative === null)
     return null;
   const { authoritative: t, switched: i } = r.counter, s = e(t === "total" ? "live_counter_total" : "live_counter_session");
   return i ? e("live_counter_switched", { counter: s }) : e("live_counter", { counter: s });
 }
-function kr(r, e, t) {
+function Or(r, e, t) {
   const i = r.energy_unallocated_kwh;
-  return i === null || i <= 0 ? null : e("live_unallocated", { energy: w(i, t) });
+  return i === null || i <= 0 ? null : e("live_unallocated", { energy: x(i, t) });
 }
-function Er(r, e) {
+function Mr(r, e) {
   return r.sources === null ? { split: null, cost: null } : {
     split: r.energy_grid_kwh === null && !r.sources.grid_balance ? e("live_missing_split") : null,
     cost: r.cost === null && !r.sources.grid_price ? e("live_missing_cost") : null
   };
 }
-function Cr(r, e) {
+function Pr(r, e) {
   return r.charge_error_source === "wallbox" ? e("flag_charge_error_wallbox") : r.charge_error_source === "vehicle" ? e("flag_charge_error_vehicle") : null;
 }
-const C = x`
+const A = k`
   :host {
     color: var(--primary-text-color);
     font-family: var(--paper-font-body1_-_font-family, inherit);
@@ -955,13 +955,13 @@ const C = x`
     font-style: italic;
   }
 `;
-var Ar = Object.defineProperty, P = (r, e, t, i) => {
+var Ur = Object.defineProperty, I = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
     (a = r[n]) && (s = a(e, t, s) || s);
-  return s && Ar(e, t, s), s;
+  return s && Ur(e, t, s), s;
 };
-const Tr = "ev_charging/live/subscribe", Mr = 1e3;
-class A extends b {
+const Rr = "ev_charging/live/subscribe", Dr = 1e3;
+class T extends w {
   constructor() {
     super(...arguments), this._config = {}, this._received = 0, this._now = Date.now(), this._failed = !1, this._noWallbox = !1, this._started = !1;
   }
@@ -977,7 +977,7 @@ class A extends b {
   connectedCallback() {
     super.connectedCallback(), this._timer = window.setInterval(() => {
       this._live?.some((e) => e.active) && (this._now = Date.now());
-    }, Mr), this.hass && this._started && this._subscribe(this.hass), this.hass && this._watchConnection(this.hass);
+    }, Dr), this.hass && this._started && this._subscribe(this.hass), this.hass && this._watchConnection(this.hass);
   }
   disconnectedCallback() {
     window.clearInterval(this._timer), this._release(), this._connectionUnsub?.(), this._connectionUnsub = void 0, super.disconnectedCallback();
@@ -992,15 +992,15 @@ class A extends b {
   // A load that raced a reconnect leaves the card failed; retry once the
   // connection is back instead of waiting only for a manual click.
   _watchConnection(e) {
-    this._connectionUnsub || (this._connectionUnsub = ge(e, () => {
+    this._connectionUnsub || (this._connectionUnsub = ye(e, () => {
       (this._failed || this._noWallbox) && this.hass && this._subscribe(this.hass);
     }));
   }
   async _start(e) {
     try {
-      this._t = await se(e);
+      this._t = await ce(e);
     } catch (t) {
-      console.error("ev_charging: loading translations failed", t), this._t = F({});
+      console.error("ev_charging: loading translations failed", t), this._t = W({});
     }
     await this._subscribe(e);
   }
@@ -1010,7 +1010,7 @@ class A extends b {
       (i) => {
         this._live = i, this._received = Date.now(), this._now = this._received;
       },
-      { type: Tr }
+      { type: Rr }
     );
     this._unsubscribe = t;
     try {
@@ -1038,8 +1038,8 @@ class A extends b {
   }
   // The vehicle with its odometer and state of charge in a muted line below.
   _vehicle(e, t, i) {
-    const s = !e.vehicle_guest && e.vehicle === null, n = _r(e, t, i);
-    return o`<div class="vehicle ${s ? "unassigned" : ""}">${br(e, t)}</div>
+    const s = !e.vehicle_guest && e.vehicle === null, n = vr(e, t, i);
+    return o`<div class="vehicle ${s ? "unassigned" : ""}">${Er(e, t)}</div>
       ${n === null ? d : o`<div class="vehicle-details">${n}</div>`}`;
   }
   _format(e) {
@@ -1053,14 +1053,14 @@ class A extends b {
   // the assignment and the reading of the identification. The plug only applies
   // to the wallbox block; an external block never carries one.
   _status(e, t, i) {
-    const s = $r(e, t), n = [
-      bt(e, t),
-      e.kind === "wallbox" ? yr(e, t, i) : null,
-      xr(e, t)
+    const s = kr(e, t), n = [
+      St(e, t),
+      e.kind === "wallbox" ? Sr(e, t, i) : null,
+      Ar(e, t)
     ].filter((a) => a !== null && a !== "");
     return o`<div class="status">
       <div class="state">
-        ${vr(e, t, i)}${s === null ? d : o` · ${s}`}
+        ${xr(e, t, i)}${s === null ? d : o` · ${s}`}
       </div>
       ${n.map((a) => o`<div class="line">${a}</div>`)}
     </div>`;
@@ -1068,62 +1068,62 @@ class A extends b {
   // The data situation: which counter carries the energy, and energy that could
   // not be assigned. Wallbox blocks only; an external block has neither.
   _situation(e, t, i) {
-    const s = [Sr(e, t), kr(e, t, i)].filter(
+    const s = [Tr(e, t), Or(e, t, i)].filter(
       (n) => n !== null
     );
     return s.length === 0 ? d : o`<div class="situation">${s.map((n) => o`<div>${n}</div>`)}</div>`;
   }
   _flags(e, t) {
-    const i = [], s = Cr(e, t);
+    const i = [], s = Pr(e, t);
     return s !== null && i.push(o`<span class="chip alert">${s}</span>`), e.location_conflict && i.push(o`<span class="chip warn">${t("flag_location_conflict")}</span>`), e.identification_conflict && i.push(o`<span class="chip warn">${t("flag_identification_conflict")}</span>`), e.flagged && i.push(o`<span class="chip warn">${t("status_flagged")}</span>`), i.length === 0 ? d : o`<div class="flags">${i}</div>`;
   }
   // Wallbox blocks show the grid/solar split, the cost and the price; external
   // blocks never have those and show the address, charge type and range instead.
   _details(e, t, i) {
-    const s = i.locale?.language ?? i.language, n = e.currency || i.config.currency, a = pr(e, t, {
+    const s = i.locale?.language ?? i.language, n = e.currency || i.config.currency, a = $r(e, t, {
       locale: s,
       timeZone: i.config.time_zone,
       now: this._now
     }), c = a === null ? d : this._row(t("live_charge_end"), a);
-    let l = d, h = d;
+    let l = d, _ = d;
     if (e.kind === "wallbox") {
-      const p = lr(e), u = Er(e, t), $ = e.energy_grid_kwh === null || e.energy_solar_kwh === null ? u.split === null ? d : this._row(`${t("detail_energy_grid")} / ${t("detail_energy_solar")}`, u.split) : this._row(
+      const p = _r(e), h = Mr(e, t), v = e.energy_grid_kwh === null || e.energy_solar_kwh === null ? h.split === null ? d : this._row(`${t("detail_energy_grid")} / ${t("detail_energy_solar")}`, h.split) : this._row(
         `${t("detail_energy_grid")} / ${t("detail_energy_solar")}`,
-        `${w(e.energy_grid_kwh, s)} / ${w(
+        `${x(e.energy_grid_kwh, s)} / ${x(
           e.energy_solar_kwh,
           s
         )}${p === null ? "" : ` (${t("live_solar_share", { percent: Math.round(p) })})`}`
-      ), S = e.effective_price === null ? d : this._row(t("live_price"), rr(e.effective_price, s, n));
-      l = o`${$}
-        ${this._row(t("live_cost"), u.cost ?? W(e.cost, s, n))}
-        ${S}`;
+      ), b = e.effective_price === null ? d : this._row(t("live_price"), or(e.effective_price, s, n));
+      l = o`${v}
+        ${this._row(t("live_cost"), h.cost ?? Z(e.cost, s, n))}
+        ${b}`;
     } else {
-      const p = gr(e, t), u = or(e, this._now);
+      const p = br(e, t), h = ur(e, this._now);
       l = o`
         ${e.address === null ? d : this._row(t("live_address"), e.address)}
         ${p === null ? d : this._row(t("live_charge_type"), p)}
-        ${e.range_km === null ? d : this._row(t("live_range"), Fe(e.range_km, s))}
-      `, h = u === null ? d : this._row(t("live_remaining_time"), E(u));
+        ${e.range_km === null ? d : this._row(t("live_range"), Le(e.range_km, s))}
+      `, _ = h === null ? d : this._row(t("live_remaining_time"), E(h));
     }
     return o`<dl>
-      ${this._row(t("live_power"), yt(e.charge_power_kw, s))}
-      ${this._row(t("live_energy"), w(e.energy_kwh, s, e.energy_is_estimate))}
+      ${this._row(t("live_power"), kt(e.charge_power_kw, s))}
+      ${this._row(t("live_energy"), x(e.energy_kwh, s, e.energy_is_estimate))}
       ${l}
       ${this._row(
       t("live_charge_time"),
-      E(nr(e, this._received, this._now))
+      E(dr(e, this._received, this._now))
     )}
-      ${this._row(t("live_plug_time"), E(ar(e, this._now)))}
-      ${c} ${h}
+      ${this._row(t("live_plug_time"), E(hr(e, this._now)))}
+      ${c} ${_}
     </dl>`;
   }
   // One block: the wallbox's own session, or one vehicle's own external session.
   _block(e, t, i) {
-    const s = hr(e, t);
+    const s = gr(e, t);
     if (!e.active)
       return o`<div class="block">
         <h3><span>${s}</span></h3>
-        <div class="message">${mr(e, t)}</div>
+        <div class="message">${wr(e, t)}</div>
       </div>`;
     const n = `live_state_${e.state}`;
     return o`<div class="block">
@@ -1142,7 +1142,7 @@ class A extends b {
     const e = this._t, t = this.hass;
     if (!e || !t)
       return o`<div class="spinner" role="progressbar"></div>`;
-    const i = this._config.title ?? dr(e);
+    const i = this._config.title ?? fr(e);
     if (this._noWallbox)
       return o`<h2>${i}</h2>
         <div class="message">${e("live_no_wallbox")}</div>`;
@@ -1159,8 +1159,8 @@ class A extends b {
   }
   static {
     this.styles = [
-      C,
-      x`
+      A,
+      k`
       :host {
         display: block;
         padding: 16px;
@@ -1265,83 +1265,90 @@ class A extends b {
     ];
   }
 }
-P([
+I([
   m({ attribute: !1 })
-], A.prototype, "hass");
-P([
-  _()
-], A.prototype, "_config");
-P([
-  _()
-], A.prototype, "_t");
-P([
-  _()
-], A.prototype, "_live");
-P([
-  _()
-], A.prototype, "_received");
-P([
-  _()
-], A.prototype, "_now");
-P([
-  _()
-], A.prototype, "_failed");
-P([
-  _()
-], A.prototype, "_noWallbox");
-async function wt(r, e) {
+], T.prototype, "hass");
+I([
+  u()
+], T.prototype, "_config");
+I([
+  u()
+], T.prototype, "_t");
+I([
+  u()
+], T.prototype, "_live");
+I([
+  u()
+], T.prototype, "_received");
+I([
+  u()
+], T.prototype, "_now");
+I([
+  u()
+], T.prototype, "_failed");
+I([
+  u()
+], T.prototype, "_noWallbox");
+async function Et(r, e) {
   return (await r.callWS({
     type: "ev_charging/sessions/list",
     ...e
   })).sessions;
 }
-function Or(r, e) {
+function Nr(r, e) {
   return r.callWS({ type: "ev_charging/sessions/list", year: e });
 }
-async function Pr(r) {
+async function Ir(r) {
   return (await r.callWS({
     type: "ev_charging/vehicles/list"
   })).vehicles;
 }
-async function Ur(r) {
+async function zr(r) {
   return (await r.callWS({ type: "ev_charging/sessions/open" })).sessions;
 }
-async function Dr(r, e, t) {
+async function lt(r, e, t) {
   return (await r.callWS({
     type: "ev_charging/sessions/update",
     session_id: e,
     ...t
   })).session;
 }
-async function Rr(r, e) {
+async function Fr(r, e) {
   await r.callWS({ type: "ev_charging/sessions/delete", session_id: e });
 }
-async function Ir(r, e) {
+async function Vr(r, e) {
   return (await r.callWS({
     type: "ev_charging/sessions/close_followup",
     session_id: e
   })).session;
 }
-async function Nr(r, e) {
+async function Hr(r, e) {
   return (await r.callWS({
     type: "ev_charging/sessions/resolve_flag",
     session_id: e
   })).session;
 }
-async function zr(r, e, t) {
+async function Lr(r, e, t, i = !1) {
   return (await r.callWS({
     type: "ev_charging/sessions/correct_vehicle",
     session_id: e,
-    vehicle_id: t
+    vehicle_id: t,
+    ...i ? { confirm_overlap: !0 } : {}
   })).session;
 }
-async function Fr(r, e) {
+async function jr(r, e) {
   return (await r.callWS({
     type: "ev_charging/sessions/create",
     ...e
   })).session;
 }
-function nt(r, e, t, i) {
+async function Wr(r, e) {
+  return (await r.callWS({
+    type: "ev_charging/sessions/check_overlap",
+    ...e
+  })).sessions;
+}
+function ct(r, e, t, i) {
   return r.callWS({
     type: "ev_charging/sessions/merge",
     session_ids: e,
@@ -1349,29 +1356,29 @@ function nt(r, e, t, i) {
     dry_run: i
   });
 }
-async function Hr(r) {
+async function Br(r) {
   return (await r.callWS({ type: "ev_charging/transfer/status" })).enabled;
 }
-async function Vr(r) {
+async function qr(r) {
   return (await r.callWS({
     type: "ev_charging/transfer/export"
   })).file;
 }
-async function at(r, e, t) {
+async function dt(r, e, t) {
   return (await r.callWS({
     type: "ev_charging/transfer/import",
     file: e,
     confirm: t
   })).summary;
 }
-const xt = "__unassigned__", Ve = "__none__", ue = {
+const Ct = "__unassigned__", We = "__none__", ge = {
   vehicle: "",
   location: "",
   chargeType: "",
   card: "",
   status: ""
 };
-function re(r, e) {
+function oe(r, e) {
   const t = new Intl.DateTimeFormat("en-US", {
     timeZone: e,
     year: "numeric",
@@ -1379,102 +1386,103 @@ function re(r, e) {
   }).formatToParts(r), i = (s) => Number(t.find((n) => n.type === s)?.value ?? 0);
   return { year: i("year"), month: i("month") };
 }
-function St(r, e = !1) {
+function At(r, e = !1) {
   return r ? e ? ["overview", "detail", "correction", "transfer"] : ["overview", "detail", "correction"] : ["overview", "detail"];
 }
-function Lr(r, e, t = !1) {
-  return St(e, t).includes(r) ? r : "overview";
+function Yr(r, e, t = !1) {
+  return At(e, t).includes(r) ? r : "overview";
 }
-function jr(r, e) {
-  return { view: "overview", ...re(r, e), filters: { ...ue } };
+function Kr(r, e) {
+  return { view: "overview", ...oe(r, e), filters: { ...ge } };
 }
-function Wr(r, e, t) {
+function Zr(r, e, t) {
   const i = r * 12 + (e - 1) + t;
   return { year: Math.floor(i / 12), month: i % 12 + 1 };
 }
-const kt = [
+const Tt = [
   ["vehicle", "vehicle"],
   ["location", "location"],
   ["chargeType", "charge_type"],
   ["status", "status"]
 ];
-function Br(r) {
+function Gr(r) {
   const e = new URLSearchParams({ year: String(r.year), month: String(r.month) });
-  for (const [t, i] of kt)
+  for (const [t, i] of Tt)
     r.filters[t] !== "" && e.set(i, r.filters[t]);
   return `/${r.view}?${e.toString()}`;
 }
-function qr(r, e) {
-  const t = {}, i = r.split("/").filter((h) => h !== "")[0];
+function Jr(r, e) {
+  const t = {}, i = r.split("/").filter((_) => _ !== "")[0];
   i === "overview" || i === "detail" || i === "correction" || i === "transfer" ? t.view = i : i === "followup" && (t.view = "correction");
   const s = new URLSearchParams(e), n = Number(s.get("year")), a = Number(s.get("month"));
   Number.isInteger(n) && n >= 1e3 && n <= 9999 && Number.isInteger(a) && a >= 1 && a <= 12 && (t.year = n, t.month = a);
-  const c = { ...ue };
+  const c = { ...ge };
   let l = !1;
-  for (const [h, p] of kt) {
-    const u = s.get(p);
-    u && (c[h] = u, l = !0);
+  for (const [_, p] of Tt) {
+    const h = s.get(p);
+    h && (c[_] = h, l = !0);
   }
   return l && (t.filters = c), t;
 }
-function xe(r) {
+function Ce(r) {
   const e = r.reduce((t, i) => t + (i ?? 0), 0);
   return Math.round(e * 1e4) / 1e4;
 }
-function J(r) {
+function ie(r) {
   return {
     count: r.length,
-    energy_kwh: xe(r.map((e) => e.energy_kwh)),
+    energy_kwh: Ce(r.map((e) => e.energy_kwh)),
     energy_is_estimate: r.some((e) => e.energy_is_estimate),
-    cost: xe(r.map((e) => e.cost)),
-    charge_duration_min: xe(r.map((e) => e.charge_duration_min)),
+    cost: Ce(r.map((e) => e.cost)),
+    charge_duration_min: Ce(r.map((e) => e.charge_duration_min)),
     open_followups: r.filter(
-      (e) => e.status !== "complete" || e.open_fields.length > 0
-    ).length
+      (e) => e.status !== "complete" || e.open_fields.length > 0 || e.location_conflict || e.overlap_conflict
+    ).length,
+    not_deliverable: r.filter((e) => !e.deliverable).length
   };
 }
-function Yr(r, e) {
-  return re(new Date(r.plug_start), e).month;
+function Xr(r, e) {
+  return oe(new Date(r.plug_start), e).month;
 }
-function Me(r, e, t) {
-  return r.filter((i) => Yr(i, t) === e);
+function Re(r, e, t) {
+  return r.filter((i) => Xr(i, t) === e);
 }
-function Kr(r, e) {
+function Qr(r, e) {
   return Array.from({ length: 12 }, (t, i) => ({
     month: i + 1,
-    ...J(Me(r, i + 1, e))
+    ...ie(Re(r, i + 1, e))
   }));
 }
-function Zr(r) {
+function ei(r) {
   const e = r.filter((i) => i.location === "external"), t = r.filter((i) => i.location !== "external");
   return {
-    all: J(r),
-    internal: J(t),
-    external: J(e)
+    all: ie(r),
+    internal: ie(t),
+    external: ie(e)
   };
 }
-function Gr(r) {
+function ti(r) {
   let e = null;
   return r.latitude !== null && r.longitude !== null ? e = `${r.latitude},${r.longitude}` : r.address && (e = r.address), e === null ? null : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e)}`;
 }
-function Xr(r) {
+function ri(r) {
   return Object.values(r).some((e) => e !== "");
 }
-function Se(r, e) {
+function Ae(r, e) {
   return r.filter((t) => {
-    if (e.vehicle === xt) {
+    if (e.vehicle === Ct) {
       if (t.vehicle_id !== null) return !1;
     } else if (e.vehicle !== "" && t.vehicle_id !== e.vehicle)
       return !1;
     if (e.location !== "" && t.location !== e.location || e.chargeType !== "" && t.charge_type !== e.chargeType || e.status !== "" && t.status !== e.status) return !1;
-    if (e.card === Ve) {
+    if (e.card === We) {
       if (t.card_uid !== null) return !1;
     } else if (e.card !== "" && t.card_uid !== e.card)
       return !1;
     return !0;
   });
 }
-function Jr(r, e) {
+function ii(r, e) {
   const t = /* @__PURE__ */ new Map();
   for (const i of r)
     t.set(i.id, i.name);
@@ -1482,7 +1490,7 @@ function Jr(r, e) {
     i.vehicle_id !== null && !t.has(i.vehicle_id) && t.set(i.vehicle_id, i.vehicle_name ?? i.vehicle_id);
   return [...t].map(([i, s]) => ({ value: i, label: s }));
 }
-function Qr(r, e, t) {
+function si(r, e, t) {
   const i = new Set(
     e.map((n) => n.card_uid).filter((n) => n !== null)
   ), s = /* @__PURE__ */ new Map();
@@ -1494,21 +1502,21 @@ function Qr(r, e, t) {
   }
   for (const n of e)
     n.card_uid !== null && !s.has(n.card_uid) && s.set(n.card_uid, n.card_label || n.card_uid);
-  return t !== "" && t !== Ve && !s.has(t) && s.set(t, t), [...s].map(([n, a]) => ({ value: n, label: a }));
+  return t !== "" && t !== We && !s.has(t) && s.set(t, t), [...s].map(([n, a]) => ({ value: n, label: a }));
 }
-function ei(r, e, t) {
+function ni(r, e, t) {
   return [.../* @__PURE__ */ new Set([...r, e, t])].sort((i, s) => s - i);
 }
-function ti(r) {
+function ai(r) {
   return r.phases_recorded ? r.phases.length === 0 ? "detail_no_phases" : null : "detail_phases_not_recorded";
 }
-var ri = Object.defineProperty, ne = (r, e, t, i) => {
+var oi = Object.defineProperty, de = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
     (a = r[n]) && (s = a(e, t, s) || s);
-  return s && ri(e, t, s), s;
+  return s && oi(e, t, s), s;
 };
-const ii = 600 * 1e3, si = "ev_charging/live/subscribe";
-class B extends b {
+const li = 600 * 1e3, ci = "ev_charging/live/subscribe";
+class G extends w {
   constructor() {
     super(...arguments), this._config = {}, this._failed = !1, this._started = !1, this._activeCount = 0;
   }
@@ -1524,7 +1532,7 @@ class B extends b {
   connectedCallback() {
     super.connectedCallback(), this._timer = window.setInterval(() => {
       this.hass && this._started && !this._failed && this._load(this.hass, !0);
-    }, ii), this.hass && this._started && this._watchSessions(this.hass), this.hass && this._watchConnection(this.hass);
+    }, li), this.hass && this._started && this._watchSessions(this.hass), this.hass && this._watchConnection(this.hass);
   }
   disconnectedCallback() {
     window.clearInterval(this._timer), this._release(), this._connectionUnsub?.(), this._connectionUnsub = void 0, super.disconnectedCallback();
@@ -1539,15 +1547,15 @@ class B extends b {
   // A load that raced a reconnect leaves the card failed; retry once the
   // connection is back instead of waiting only for a manual click.
   _watchConnection(e) {
-    this._connectionUnsub || (this._connectionUnsub = ge(e, () => {
+    this._connectionUnsub || (this._connectionUnsub = ye(e, () => {
       this._failed && this._retry();
     }));
   }
   async _start(e) {
     try {
-      this._t = await se(e);
+      this._t = await ce(e);
     } catch (t) {
-      console.error("ev_charging: loading translations failed", t), this._t = F({}), this._failed = !0;
+      console.error("ev_charging: loading translations failed", t), this._t = W({}), this._failed = !0;
       return;
     }
     this._watchSessions(e), await this._load(e, !1);
@@ -1559,7 +1567,7 @@ class B extends b {
         const i = t.filter((s) => s.active).length;
         i < this._activeCount && this.hass && this._load(this.hass, !0), this._activeCount = i;
       },
-      { type: si }
+      { type: ci }
     ), this._unsubscribe.catch(() => {
       this._unsubscribe = void 0;
     });
@@ -1573,9 +1581,9 @@ class B extends b {
     );
   }
   async _load(e, t) {
-    const { year: i, month: s } = re(/* @__PURE__ */ new Date(), e.config.time_zone);
+    const { year: i, month: s } = oe(/* @__PURE__ */ new Date(), e.config.time_zone);
     try {
-      this._sessions = await wt(e, { year: i, month: s }), this._failed = !1;
+      this._sessions = await Et(e, { year: i, month: s }), this._failed = !1;
     } catch (n) {
       console.error("ev_charging: loading sessions failed", n), t || (this._failed = !0);
     }
@@ -1598,26 +1606,26 @@ class B extends b {
         <span>${e("load_error")}</span>
         <button class="text" @click=${() => this._retry()}>${e("retry")}</button>
       </div>`;
-    const i = t.locale?.language ?? t.language, { year: s, month: n } = re(/* @__PURE__ */ new Date(), t.config.time_zone), a = this._config.title ?? new Intl.DateTimeFormat(i, { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    const i = t.locale?.language ?? t.language, { year: s, month: n } = oe(/* @__PURE__ */ new Date(), t.config.time_zone), a = this._config.title ?? new Intl.DateTimeFormat(i, { month: "long", year: "numeric", timeZone: "UTC" }).format(
       new Date(Date.UTC(s, n - 1, 1))
     );
     if (this._sessions === void 0)
       return o`<h2>${a}</h2>
         <div class="spinner" role="progressbar"></div>`;
-    const c = J(this._sessions), l = cr(this._sessions);
+    const c = ie(this._sessions), l = pr(this._sessions);
     return o`
       <h2>${a}</h2>
       <dl>
-        ${this._row(e("total_energy"), w(c.energy_kwh, i, c.energy_is_estimate))}
-        ${this._row(e("total_cost"), W(c.cost, i, t.config.currency))}
-        ${this._row(e("month_solar_share"), M(l, i))}
+        ${this._row(e("total_energy"), x(c.energy_kwh, i, c.energy_is_estimate))}
+        ${this._row(e("total_cost"), Z(c.cost, i, t.config.currency))}
+        ${this._row(e("month_solar_share"), D(l, i))}
       </dl>
     `;
   }
   static {
     this.styles = [
-      C,
-      x`
+      A,
+      k`
       :host {
         display: block;
         padding: 16px;
@@ -1660,28 +1668,28 @@ class B extends b {
     ];
   }
 }
-ne([
+de([
   m({ attribute: !1 })
-], B.prototype, "hass");
-ne([
-  _()
-], B.prototype, "_config");
-ne([
-  _()
-], B.prototype, "_t");
-ne([
-  _()
-], B.prototype, "_sessions");
-ne([
-  _()
-], B.prototype, "_failed");
+], G.prototype, "hass");
+de([
+  u()
+], G.prototype, "_config");
+de([
+  u()
+], G.prototype, "_t");
+de([
+  u()
+], G.prototype, "_sessions");
+de([
+  u()
+], G.prototype, "_failed");
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const ni = { ATTRIBUTE: 1 }, ai = (r) => (...e) => ({ _$litDirective$: r, values: e });
-class oi {
+const di = { ATTRIBUTE: 1 }, hi = (r) => (...e) => ({ _$litDirective$: r, values: e });
+class ui {
   constructor(e) {
   }
   get _$AU() {
@@ -1702,9 +1710,9 @@ class oi {
  * Copyright 2018 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const G = ai(class extends oi {
+const te = hi(class extends ui {
   constructor(r) {
-    if (super(r), r.type !== ni.ATTRIBUTE || r.name !== "class" || r.strings?.length > 2) throw Error("`classMap()` can only be used in the `class` attribute and must be the only part in the attribute.");
+    if (super(r), r.type !== di.ATTRIBUTE || r.name !== "class" || r.strings?.length > 2) throw Error("`classMap()` can only be used in the `class` attribute and must be the only part in the attribute.");
   }
   render(r) {
     return " " + Object.keys(r).filter((e) => r[e]).join(" ") + " ";
@@ -1721,13 +1729,13 @@ const G = ai(class extends oi {
       const s = !!e[i];
       s === this.st.has(i) || this.nt?.has(i) || (s ? (t.add(i), this.st.add(i)) : (t.remove(i), this.st.delete(i)));
     }
-    return z;
+    return j;
   }
 });
-function Oe(r, e) {
+function De(r, e) {
   return r.vehicle_id === null ? e("unassigned") : r.vehicle_name ?? r.vehicle_id;
 }
-const li = [
+const _i = [
   "vehicle_id",
   "soc_start",
   "soc_end",
@@ -1736,26 +1744,27 @@ const li = [
   "energy_grid_kwh",
   "energy_solar_kwh",
   "cost",
+  "charge_type",
   "address"
 ];
-function ci(r) {
-  return li.includes(r);
+function pi(r) {
+  return _i.includes(r);
 }
-function di(r, e) {
-  return ci(r) ? e(`field_${r}`) : r;
+function fi(r, e) {
+  return pi(r) ? e(`field_${r}`) : r;
 }
-function hi(r, e) {
+function gi(r, e) {
   return r.includes(e) ? r.filter((t) => t !== e) : [...r, e];
 }
-function ui(r, e) {
+function mi(r, e) {
   const t = new Set(e.map((i) => i.id));
   return r.filter((i) => t.has(i));
 }
-function ot(r, e) {
+function ht(r, e) {
   const t = new Set(r);
   return e.filter((i) => t.has(i.id) && i.odometer_km === null).sort((i, s) => Date.parse(i.plug_start) - Date.parse(s.plug_start));
 }
-function _i(r, e) {
+function vi(r, e) {
   const t = {};
   for (const i of r) {
     const s = e[i.id]?.trim();
@@ -1766,13 +1775,13 @@ function _i(r, e) {
   }
   return t;
 }
-const pi = "M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z";
-function v(r, e) {
+const $i = "M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z";
+function $(r, e) {
   return e === null || e === "" || e === y ? d : o`<dt class="muted">${r}</dt>
     <dd>${e}</dd>`;
 }
-function fi(r, e) {
-  const t = Gr(r);
+function yi(r, e) {
+  const t = ti(r);
   return r.address === null && t === null ? null : o`${r.address ?? d}${t === null ? d : o`<a
         class="map"
         href=${t}
@@ -1781,12 +1790,12 @@ function fi(r, e) {
         title=${e("detail_map_link")}
         aria-label=${e("detail_map_link")}
         ><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path d=${pi} fill="currentColor"></path></svg
+          <path d=${$i} fill="currentColor"></path></svg
         >${r.address === null ? e("detail_map_link") : d}</a
       >`}`;
 }
-function gi(r, e, t) {
-  const i = ti(r);
+function bi(r, e, t) {
+  const i = ai(r);
   if (i !== null)
     return o`<p class="muted">${e(i)}</p>`;
   const s = t.locale.language, n = t.config.time_zone;
@@ -1806,51 +1815,51 @@ function gi(r, e, t) {
     <tbody>
       ${r.phases.map(
     (a) => o`<tr>
-          <td>${he(a.start, s, n)}</td>
-          <td>${he(a.end, s, n)}</td>
+          <td>${fe(a.start, s, n)}</td>
+          <td>${fe(a.end, s, n)}</td>
           <td class="num">${E(a.duration_min)}</td>
-          <td class="num">${w(a.energy_kwh, s)}</td>
-          <td class="num">${W(a.cost, s, t.config.currency)}</td>
+          <td class="num">${x(a.energy_kwh, s)}</td>
+          <td class="num">${Z(a.cost, s, t.config.currency)}</td>
         </tr>`
   )}
     </tbody>
   </table>`;
 }
-function Et(r, e, t) {
-  const i = t.locale.language, s = t.config.time_zone, n = e("detail_not_recorded"), a = r.soc_start === null && r.soc_end === null ? null : `${M(r.soc_start, i)} → ${M(r.soc_end, i)}`;
+function Ot(r, e, t) {
+  const i = t.locale.language, s = t.config.time_zone, n = e("detail_not_recorded"), a = r.soc_start === null && r.soc_end === null ? null : `${D(r.soc_start, i)} → ${D(r.soc_end, i)}`;
   return o`<div class="body">
     <dl>
-      ${v(e("detail_plug_start"), I(r.plug_start, i, s))}
-      ${v(e("detail_plug_end"), I(r.plug_end, i, s))}
-      ${v(e("detail_plug_duration"), E(r.plug_duration_min))}
-      ${v(e("detail_charge_duration"), E(r.charge_duration_min))}
-      ${r.pause_duration_min ? v(e("detail_pause_duration"), E(r.pause_duration_min)) : d}
-      ${v(e("detail_soc"), a)}
-      ${v(e("detail_odometer"), Fe(r.odometer_km, i))}
-      ${v(e("detail_power_avg"), yt(r.power_avg_kw, i))}
-      ${r.location === "home" ? o`${v(
+      ${$(e("detail_plug_start"), C(r.plug_start, i, s))}
+      ${$(e("detail_plug_end"), C(r.plug_end, i, s))}
+      ${$(e("detail_plug_duration"), E(r.plug_duration_min))}
+      ${$(e("detail_charge_duration"), E(r.charge_duration_min))}
+      ${r.pause_duration_min ? $(e("detail_pause_duration"), E(r.pause_duration_min)) : d}
+      ${$(e("detail_soc"), a)}
+      ${$(e("detail_odometer"), Le(r.odometer_km, i))}
+      ${$(e("detail_power_avg"), kt(r.power_avg_kw, i))}
+      ${r.location === "home" ? o`${$(
     e("detail_energy_grid"),
-    r.energy_grid_kwh === null ? n : w(r.energy_grid_kwh, i)
+    r.energy_grid_kwh === null ? n : x(r.energy_grid_kwh, i)
   )}
-          ${v(
+          ${$(
     e("detail_energy_solar"),
-    r.energy_solar_kwh === null ? n : w(r.energy_solar_kwh, i)
+    r.energy_solar_kwh === null ? n : x(r.energy_solar_kwh, i)
   )}` : d}
-      ${r.energy_unallocated_kwh > 0 ? v(e("detail_energy_unallocated"), w(r.energy_unallocated_kwh, i)) : d}
-      ${v(e("detail_card"), r.card_label ?? r.card_uid)}
-      ${v(e("detail_identification"), e(`identification_${r.identification_source}`))}
-      ${v(e("detail_address"), fi(r, e))}
-      ${v(e("detail_provider"), r.provider)}
-      ${v(e("detail_note"), r.note)}
-      ${r.open_fields.length > 0 ? v(
+      ${r.energy_unallocated_kwh > 0 ? $(e("detail_energy_unallocated"), x(r.energy_unallocated_kwh, i)) : d}
+      ${$(e("detail_card"), r.card_label ?? r.card_uid)}
+      ${$(e("detail_identification"), e(`identification_${r.identification_source}`))}
+      ${$(e("detail_address"), yi(r, e))}
+      ${$(e("detail_provider"), r.provider)}
+      ${$(e("detail_note"), r.note)}
+      ${r.open_fields.length > 0 ? $(
     e("detail_open_fields"),
-    r.open_fields.map((c) => di(c, e)).join(", ")
+    r.open_fields.map((c) => fi(c, e)).join(", ")
   ) : d}
     </dl>
-    ${gi(r, e, t)}
+    ${bi(r, e, t)}
   </div>`;
 }
-const Ct = x`
+const Mt = k`
   .body {
     padding: 4px 14px 14px;
     background: var(--ev-head-bg);
@@ -1906,7 +1915,14 @@ const Ct = x`
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-`, At = [
+`;
+function wi(r) {
+  return !r.estimate_confirmed && r.energy_billed_kwh === null && r.energy_measured_kwh === null && (r.energy_vehicle_kwh !== null || r.energy_estimated_kwh !== null);
+}
+function Pt(r) {
+  return r.charge_type_source === null || r.charge_type_source === "heuristic";
+}
+const Ut = [
   "soc_start",
   "soc_end",
   "odometer_km",
@@ -1918,33 +1934,34 @@ const Ct = x`
   "provider",
   "plug_end",
   "location_conflict"
-], mi = {
+], xi = {
   soc_start: ["soc_start"],
   soc_end: ["soc_end"],
   odometer_km: ["odometer_km"],
   cost: ["cost"],
+  charge_type: ["charge_type"],
   energy_kwh: ["soc_start", "soc_end", "energy_billed_kwh"]
 };
-function vi(r) {
+function ki(r) {
   const e = /* @__PURE__ */ new Set();
   for (const t of r.open_fields)
-    for (const i of mi[t] ?? [])
+    for (const i of xi[t] ?? [])
       e.add(i);
-  return At.filter((t) => e.has(t));
+  return r.location_conflict && e.add("location_conflict"), Ut.filter((t) => e.has(t));
 }
-function lt(r) {
-  return r.status === "flagged" || r.identification_conflict;
+function ut(r) {
+  return r.status === "flagged" || r.identification_conflict || r.overlap_conflict;
 }
-function ct(r) {
+function _t(r) {
   return r.status === "followup_open" || r.open_fields.length > 0;
 }
-function $i(r) {
-  return At.filter((e) => e === "charge_type" ? r.charge_type_source === "heuristic" : e === "plug_end" ? r.plug_end === null : e === "location_conflict" ? r.location_conflict : !0);
+function Si(r) {
+  return Ut.filter((e) => e === "charge_type" ? Pt(r) : e === "plug_end" ? r.plug_end === null : e === "location_conflict" ? r.location_conflict : !0);
 }
-function k(r, e) {
+function S(r, e) {
   return o`<label class="edit-row"><span class="muted">${r}</span>${e}</label>`;
 }
-function Z(r, e, t, i, s, n) {
+function ee(r, e, t, i, s, n) {
   return o`<input
     type="number"
     min=${i}
@@ -1954,31 +1971,31 @@ function Z(r, e, t, i, s, n) {
     @input=${(a) => t(r, a.target.value)}
   />`;
 }
-function ke(r, e, t) {
+function Te(r, e, t) {
   return o`<input
     type="text"
     .value=${e}
     @input=${(i) => t(r, i.target.value)}
   />`;
 }
-function yi(r, e, t, i, s) {
+function Ei(r, e, t, i, s) {
   const n = t[e] ?? "";
   switch (e) {
     case "soc_start":
-      return k(s("field_soc_start"), Z(e, n, i, 0, 100, "0.1"));
+      return S(s("field_soc_start"), ee(e, n, i, 0, 100, "0.1"));
     case "soc_end":
-      return k(s("field_soc_end"), Z(e, n, i, 0, 100, "0.1"));
+      return S(s("field_soc_end"), ee(e, n, i, 0, 100, "0.1"));
     case "odometer_km":
-      return k(s("field_odometer_km"), Z(e, n, i, 0, void 0, "0.1"));
+      return S(s("field_odometer_km"), ee(e, n, i, 0, void 0, "0.1"));
     case "energy_billed_kwh":
-      return k(
+      return S(
         s("field_energy_billed_kwh"),
-        Z(e, n, i, 0, void 0, "0.001")
+        ee(e, n, i, 0, void 0, "0.001")
       );
     case "cost":
-      return k(s("field_cost"), Z(e, n, i, 0, void 0, "0.01"));
+      return S(s("field_cost"), ee(e, n, i, 0, void 0, "0.01"));
     case "charge_type":
-      return r.charge_type_source !== "heuristic" ? d : k(
+      return Pt(r) ? S(
         s("filter_charge_type"),
         o`<select
           @change=${(a) => i(e, a.target.value)}
@@ -1987,15 +2004,15 @@ function yi(r, e, t, i, s) {
           <option value="ac" .selected=${n === "ac"}>${s("charge_type_ac")}</option>
           <option value="dc" .selected=${n === "dc"}>${s("charge_type_dc")}</option>
         </select>`
-      );
+      ) : d;
     case "address":
-      return k(s("detail_address"), ke(e, n, i));
+      return S(s("detail_address"), Te(e, n, i));
     case "note":
-      return k(s("detail_note"), ke(e, n, i));
+      return S(s("detail_note"), Te(e, n, i));
     case "provider":
-      return k(s("detail_provider"), ke(e, n, i));
+      return S(s("detail_provider"), Te(e, n, i));
     case "plug_end":
-      return r.plug_end !== null ? d : k(
+      return r.plug_end !== null ? d : S(
         s("detail_plug_end"),
         o`<input
           type="datetime-local"
@@ -2016,12 +2033,12 @@ function yi(r, e, t, i, s) {
       return d;
   }
 }
-function dt(r, e, t, i, s) {
+function pt(r, e, t, i, s) {
   return o`<div class="edit-fields">
-    ${e.map((n) => yi(r, n, t, i, s))}
+    ${e.map((n) => Ei(r, n, t, i, s))}
   </div>`;
 }
-function Ee(r, e, t, i) {
+function Oe(r, e, t, i) {
   return o`<select
     @change=${(s) => t(s.target.value)}
   >
@@ -2033,14 +2050,14 @@ function Ee(r, e, t, i) {
   )}
   </select>`;
 }
-function Tt(r) {
+function Rt(r) {
   const e = {};
   return r.soc_start && (e.soc_start = Number(r.soc_start)), r.soc_end && (e.soc_end = Number(r.soc_end)), r.odometer_km && (e.odometer_km = Number(r.odometer_km)), r.energy_billed_kwh && (e.energy_billed_kwh = Number(r.energy_billed_kwh)), r.cost && (e.cost = Number(r.cost)), r.charge_type && (e.charge_type = r.charge_type), r.address && (e.address = r.address), r.note && (e.note = r.note), r.provider && (e.provider = r.provider), r.plug_end && (e.plug_end = new Date(r.plug_end).toISOString()), r.location_conflict === "clear" && (e.location_conflict = !1), e;
 }
-function ht(r) {
-  return Object.keys(Tt(r)).length > 0;
+function ft(r) {
+  return Object.keys(Rt(r)).length > 0;
 }
-const bi = x`
+const Ci = k`
   .edit-form {
     margin: 8px 0;
     padding: 12px 14px;
@@ -2107,32 +2124,37 @@ const bi = x`
     color: var(--error-color, #db4437);
   }
 `;
-var wi = Object.defineProperty, g = (r, e, t, i) => {
+var Ai = Object.defineProperty, g = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
     (a = r[n]) && (s = a(e, t, s) || s);
-  return s && wi(e, t, s), s;
+  return s && Ai(e, t, s), s;
 };
-const xi = 600 * 1e3, Si = 4e3, Ce = "__create__", ki = "M15.41,16.58L10.83,12L15.41,7.42L14,6L8,12L14,18L15.41,16.58Z", Ei = "M8.59,16.58L13.17,12L8.59,7.42L10,6L16,12L10,18L8.59,16.58Z", Ci = [
+const Ti = 600 * 1e3, Oi = 4e3, O = "__create__", Mi = "session_overlap", M = (r) => `vehicle:${r}`, P = (r) => `plug_end:${r}`;
+function Me(r) {
+  const e = new Date(r ?? "");
+  return Number.isNaN(e.getTime()) ? void 0 : e.toISOString();
+}
+const Pi = "M15.41,16.58L10.83,12L15.41,7.42L14,6L8,12L14,18L15.41,16.58Z", Ui = "M8.59,16.58L13.17,12L8.59,7.42L10,6L16,12L10,18L8.59,16.58Z", Ri = [
   { id: "overview", label: "view_overview" },
   { id: "detail", label: "view_detail" },
   { id: "correction", label: "view_correction" },
   { id: "transfer", label: "view_transfer" }
-], ut = ["home", "home_no_wallbox", "external"], Ai = ["ac", "dc", "unknown"], Ti = ["complete", "followup_open", "flagged"], Mi = [
+], gt = ["home", "home_no_wallbox", "external"], Di = ["ac", "dc", "unknown"], Ni = ["complete", "followup_open", "flagged"], Ii = [
   { id: "energy", label: "total_energy" },
   { id: "cost", label: "total_cost" },
   { id: "duration", label: "total_duration" }
 ];
-function _t(r) {
+function mt(r) {
   return o`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
     <path d=${r} fill="currentColor"></path>
   </svg>`;
 }
-const f = class Pe extends b {
+const f = class U extends w {
   constructor() {
-    super(...arguments), this._years = [], this._vehicles = [], this._failed = !1, this._transferEnabled = !1, this._metric = "energy", this._editingId = null, this._editValues = {}, this._vehicleDraft = {}, this._busyId = null, this._editError = {}, this._creating = !1, this._createValues = {}, this._notice = null, this._mergeSelection = [], this._mergeOdometer = {}, this._mergeConfirming = !1, this._mergeBusy = !1, this._mergeFailed = !1, this._mergeRequest = 0, this._started = !1, this._openRequested = !1;
+    super(...arguments), this._years = [], this._vehicles = [], this._failed = !1, this._transferEnabled = !1, this._metric = "energy", this._editingId = null, this._editValues = {}, this._vehicleDraft = {}, this._busyId = null, this._editError = {}, this._creating = !1, this._createValues = {}, this._notice = null, this._overlaps = {}, this._mergeSelection = [], this._mergeOdometer = {}, this._mergeConfirming = !1, this._mergeBusy = !1, this._mergeFailed = !1, this._mergeRequest = 0, this._started = !1, this._openRequested = !1;
   }
   connectedCallback() {
-    super.connectedCallback(), this._timer = window.setInterval(() => this._refresh(), xi), this.hass && this._watchConnection(this.hass);
+    super.connectedCallback(), this._timer = window.setInterval(() => this._refresh(), Ti), this.hass && this._watchConnection(this.hass);
   }
   disconnectedCallback() {
     window.clearInterval(this._timer), window.clearTimeout(this._noticeTimer), this._connectionUnsub?.(), this._connectionUnsub = void 0, super.disconnectedCallback();
@@ -2144,9 +2166,9 @@ const f = class Pe extends b {
     if (e.has("hass") && this.hass && this._state === void 0) {
       const t = this.initialState;
       this._state = {
-        ...jr(/* @__PURE__ */ new Date(), this.hass.config.time_zone),
+        ...Kr(/* @__PURE__ */ new Date(), this.hass.config.time_zone),
         ...t,
-        filters: { ...ue, ...t?.filters }
+        filters: { ...ge, ...t?.filters }
       };
     }
     this._sync();
@@ -2168,10 +2190,10 @@ const f = class Pe extends b {
   // Once the connection is back, a failed view starts over and every other
   // view loads its data again, the shown one and those cached before.
   _watchConnection(e) {
-    this._connectionUnsub || (this._connectionUnsub = ge(e, () => this._onReconnect()));
+    this._connectionUnsub || (this._connectionUnsub = ye(e, () => this._onReconnect()));
   }
   _onReconnect() {
-    const e = this.hass, t = ir({
+    const e = this.hass, t = lr({
       started: this._started,
       failed: this._failed,
       year: this._yearKey,
@@ -2185,29 +2207,29 @@ const f = class Pe extends b {
   }
   async _loadShared(e, t) {
     try {
-      this._t = await se(e);
+      this._t = await ce(e);
     } catch (i) {
-      this._t = F({}), this._fail(i, t);
+      this._t = W({}), this._fail(i, t);
       return;
     }
     try {
-      this._vehicles = await Pr(e);
+      this._vehicles = await Ir(e);
     } catch (i) {
       this._fail(i, t);
     }
     if (e.user?.is_admin === !0)
       try {
-        this._transferEnabled = await Hr(e);
+        this._transferEnabled = await Br(e);
       } catch {
         this._transferEnabled = !1;
       }
   }
   async _loadYear(e, t, i) {
     try {
-      const s = await Or(e, t);
+      const s = await Nr(e, t);
       if (this._yearKey === t) {
         this._yearSessions = s.sessions, this._years = s.years;
-        const n = ui(this._mergeSelection, s.sessions);
+        const n = mi(this._mergeSelection, s.sessions);
         n.length !== this._mergeSelection.length && (this._mergeSelection = n, this._mergeConfirming = !1, this._checkMerge());
       }
     } catch (s) {
@@ -2216,7 +2238,7 @@ const f = class Pe extends b {
   }
   async _loadOpenSessions(e, t) {
     try {
-      this._openSessions = await Ur(e);
+      this._openSessions = await zr(e);
     } catch (i) {
       this._fail(i, t);
     }
@@ -2228,18 +2250,18 @@ const f = class Pe extends b {
     this._state && this._setState({ filters: { ...this._state.filters, [e]: t } });
   }
   _shift(e) {
-    this._state && this._setState(Wr(this._state.year, this._state.month, e));
+    this._state && this._setState(Zr(this._state.year, this._state.month, e));
   }
   // The view shown to this user; the correction view only for administrators.
   _view(e) {
-    return Lr(e.view, this.hass?.user?.is_admin === !0, this._transferEnabled);
+    return Yr(e.view, this.hass?.user?.is_admin === !0, this._transferEnabled);
   }
   render() {
     const e = this._state;
     if (!e || !this.hass)
       return d;
     if (this._failed)
-      return this._renderError(this._t ?? F({}));
+      return this._renderError(this._t ?? W({}));
     const t = this._t;
     return t ? this._view(e) === "transfer" ? o`
         <div class="view">
@@ -2268,11 +2290,11 @@ const f = class Pe extends b {
     </div>`;
   }
   _renderTabs(e, t) {
-    const i = this._view(t), s = St(this.hass?.user?.is_admin === !0, this._transferEnabled);
+    const i = this._view(t), s = At(this.hass?.user?.is_admin === !0, this._transferEnabled);
     return o`<nav class="tabs">
-      ${Ci.filter((n) => s.includes(n.id)).map(
+      ${Ri.filter((n) => s.includes(n.id)).map(
       (n) => o`<button
-          class=${G({ tab: !0, active: n.id === i })}
+          class=${te({ tab: !0, active: n.id === i })}
           aria-current=${n.id === i ? "page" : "false"}
           @click=${() => this._setState({ view: n.id })}
         >
@@ -2282,10 +2304,10 @@ const f = class Pe extends b {
     </nav>`;
   }
   _renderPeriod(e, t) {
-    const i = this.hass, s = i.locale.language, n = re(/* @__PURE__ */ new Date(), i.config.time_zone), a = ei(this._years, n.year, t.year);
+    const i = this.hass, s = i.locale.language, n = oe(/* @__PURE__ */ new Date(), i.config.time_zone), a = ni(this._years, n.year, t.year);
     return o`<div class="period">
       <button class="icon" aria-label=${e("period_previous")} @click=${() => this._shift(-1)}>
-        ${_t(ki)}
+        ${mt(Pi)}
       </button>
       <select
         aria-label=${e("period_month")}
@@ -2293,7 +2315,7 @@ const f = class Pe extends b {
       >
         ${Array.from({ length: 12 }, (c, l) => l + 1).map(
       (c) => o`<option value=${c} .selected=${c === t.month}>
-              ${be(c, s, "long")}
+              ${Se(c, s, "long")}
             </option>`
     )}
       </select>
@@ -2306,17 +2328,18 @@ const f = class Pe extends b {
     )}
       </select>
       <button class="icon" aria-label=${e("period_next")} @click=${() => this._shift(1)}>
-        ${_t(Ei)}
+        ${mt(Ui)}
       </button>
     </div>`;
   }
   _renderTiles(e, t) {
     const i = this.hass, s = i.locale.language, n = [
-      ["total_energy", w(t.energy_kwh, s, t.energy_is_estimate)],
-      ["total_cost", W(t.cost, s, i.config.currency)],
+      ["total_energy", x(t.energy_kwh, s, t.energy_is_estimate)],
+      ["total_cost", Z(t.cost, s, i.config.currency)],
       ["total_duration", E(t.charge_duration_min)],
       ["total_sessions", String(t.count)],
-      ["open_followups", String(t.open_followups)]
+      ["open_followups", String(t.open_followups)],
+      ["total_not_deliverable", String(t.not_deliverable)]
     ];
     return o`<div class="tiles">
       ${n.map(
@@ -2329,16 +2352,16 @@ const f = class Pe extends b {
   }
   // Sessions of the selected year that pass the filters.
   _filteredYear(e) {
-    return Se(this._yearSessions ?? [], e.filters);
+    return Ae(this._yearSessions ?? [], e.filters);
   }
   _renderOverview(e, t) {
     if (!this._yearSessions)
       return o`<div class="spinner" role="progressbar"></div>`;
-    const i = this._filteredYear(t), s = this.hass.config.time_zone, n = Kr(i, s);
+    const i = this._filteredYear(t), s = this.hass.config.time_zone, n = Qr(i, s);
     return o`
       ${this._renderTiles(e, n[t.month - 1])}
       ${this._renderChart(e, t, n)}
-      ${this._renderYearSummary(e, t, Zr(i))}
+      ${this._renderYearSummary(e, t, ei(i))}
     `;
   }
   _metricValue(e) {
@@ -2355,11 +2378,11 @@ const f = class Pe extends b {
     const t = this.hass, i = t.locale.language;
     switch (this._metric) {
       case "cost":
-        return it(e.cost, i, t.config.currency);
+        return at(e.cost, i, t.config.currency);
       case "duration":
-        return st(e.charge_duration_min);
+        return ot(e.charge_duration_min);
       default:
-        return rt(e.energy_kwh, i, e.energy_is_estimate);
+        return nt(e.energy_kwh, i, e.energy_is_estimate);
     }
   }
   _renderChart(e, t, i) {
@@ -2374,7 +2397,7 @@ const f = class Pe extends b {
       this._metric = a.target.value;
     }}
           >
-            ${Mi.map(
+            ${Ii.map(
       (a) => o`<option value=${a.id} .selected=${a.id === this._metric}>
                   ${e(a.label)}
                 </option>`
@@ -2384,17 +2407,17 @@ const f = class Pe extends b {
       </div>
       <div class="plot">
         ${i.map((a) => {
-      const c = n > 0 ? this._metricValue(a) / n * 100 : 0, l = be(a.month, s, "long"), h = a.count === 0 ? y : this._formatMetric(a);
+      const c = n > 0 ? this._metricValue(a) / n * 100 : 0, l = Se(a.month, s, "long"), _ = a.count === 0 ? y : this._formatMetric(a);
       return o`<button
-            class=${G({ bar: !0, selected: a.month === t.month })}
-            title=${`${l}: ${h}`}
-            aria-label=${`${l}: ${h}`}
+            class=${te({ bar: !0, selected: a.month === t.month })}
+            title=${`${l}: ${_}`}
+            aria-label=${`${l}: ${_}`}
             aria-pressed=${a.month === t.month ? "true" : "false"}
             @click=${() => this._setState({ month: a.month })}
           >
             <span class="fill-area"><span class="fill" style=${`height:${c}%`}></span></span>
-            <span class="bar-label muted">${be(a.month, s, "short")}</span>
-            <span class="bar-value">${h}</span>
+            <span class="bar-label muted">${Se(a.month, s, "short")}</span>
+            <span class="bar-value">${_}</span>
           </button>`;
     })}
       </div>
@@ -2406,9 +2429,9 @@ const f = class Pe extends b {
       ["scope_internal", i.internal],
       ["scope_external", i.external]
     ], c = [
-      ["total_energy", (l) => rt(l.energy_kwh, n, l.energy_is_estimate)],
-      ["total_cost", (l) => it(l.cost, n, s.config.currency)],
-      ["total_duration", (l) => st(l.charge_duration_min)],
+      ["total_energy", (l) => nt(l.energy_kwh, n, l.energy_is_estimate)],
+      ["total_cost", (l) => at(l.cost, n, s.config.currency)],
+      ["total_duration", (l) => ot(l.charge_duration_min)],
       ["total_sessions", (l) => String(l.count)]
     ];
     return o`<section class="year-summary">
@@ -2422,9 +2445,9 @@ const f = class Pe extends b {
         </thead>
         <tbody>
           ${c.map(
-      ([l, h]) => o`<tr>
+      ([l, _]) => o`<tr>
               <th>${e(l)}</th>
-              ${a.map(([, p]) => o`<td class="num">${h(p)}</td>`)}
+              ${a.map(([, p]) => o`<td class="num">${_(p)}</td>`)}
             </tr>`
     )}
         </tbody>
@@ -2433,11 +2456,11 @@ const f = class Pe extends b {
   }
   _renderFilters(e, t) {
     const i = this._yearSessions ?? [], s = t.filters, n = [
-      ...Jr(this._vehicles, i),
-      { value: xt, label: e("unassigned") }
+      ...ii(this._vehicles, i),
+      { value: Ct, label: e("unassigned") }
     ], a = [
-      { value: Ve, label: e("filter_no_card") },
-      ...Qr(
+      { value: We, label: e("filter_no_card") },
+      ...si(
         this._vehicles.flatMap((c) => c.cards),
         i,
         s.card
@@ -2448,25 +2471,25 @@ const f = class Pe extends b {
       ${this._renderFilter(
       e("filter_location"),
       "location",
-      ut.map((c) => ({ value: c, label: e(`location_${c}`) })),
+      gt.map((c) => ({ value: c, label: e(`location_${c}`) })),
       e
     )}
       ${this._renderFilter(
       e("filter_charge_type"),
       "chargeType",
-      Ai.map((c) => ({ value: c, label: e(`charge_type_${c}`) })),
+      Di.map((c) => ({ value: c, label: e(`charge_type_${c}`) })),
       e
     )}
       ${this._renderFilter(e("filter_card"), "card", a, e)}
       ${this._renderFilter(
       e("filter_status"),
       "status",
-      Ti.map((c) => ({ value: c, label: e(`status_${c}`) })),
+      Ni.map((c) => ({ value: c, label: e(`status_${c}`) })),
       e
     )}
-      ${Xr(s) ? o`<button
+      ${ri(s) ? o`<button
             class="text reset"
-            @click=${() => this._setState({ filters: { ...ue } })}
+            @click=${() => this._setState({ filters: { ...ge } })}
           >
             ${e("filter_reset")}
           </button>` : d}
@@ -2475,7 +2498,7 @@ const f = class Pe extends b {
   _renderDetail(e, t) {
     if (!this._yearSessions)
       return o`<div class="spinner" role="progressbar"></div>`;
-    const i = this.hass.config.time_zone, s = Me(this._yearSessions, t.month, i), n = Se(s, t.filters);
+    const i = this.hass.config.time_zone, s = Re(this._yearSessions, t.month, i), n = Ae(s, t.filters);
     return o`
       <p class="count muted">
         ${e("filter_count", { shown: n.length, total: s.length })}
@@ -2490,18 +2513,97 @@ const f = class Pe extends b {
     this._editValues = { ...this._editValues, [e]: { ...this._editValues[e], [t]: i } };
   }
   _setVehicleDraft(e, t) {
-    this._vehicleDraft = { ...this._vehicleDraft, [e]: t };
+    this._vehicleDraft = { ...this._vehicleDraft, [e]: t }, this._checkOverlap(
+      M(e),
+      t ? { session_id: e, vehicle_id: t } : void 0
+    );
+  }
+  _setEditField(e, t, i) {
+    if (this._setDraft(e, t, i), t === "plug_end") {
+      const s = Me(i);
+      this._checkOverlap(P(e), s ? { session_id: e, plug_end: s } : void 0);
+    }
+  }
+  // Asks what a form would overlap. Only the answer to the latest request for
+  // a form is kept; without a complete request the warning is dropped.
+  async _checkOverlap(e, t) {
+    if (!t || !this.hass) {
+      this._overlaps = U._omit(this._overlaps, e);
+      return;
+    }
+    const i = JSON.stringify(t);
+    if (this._overlaps[e]?.query !== i) {
+      this._overlaps = { ...this._overlaps, [e]: { query: i, confirmed: !1 } };
+      try {
+        const s = await Wr(this.hass, t);
+        this._overlaps[e]?.query === i && (this._overlaps = {
+          ...this._overlaps,
+          [e]: { query: i, sessions: s, confirmed: !1 }
+        });
+      } catch (s) {
+        console.error("ev_charging: checking for overlaps failed", s), this._overlaps = U._omit(this._overlaps, e);
+      }
+    }
+  }
+  // Whether saving has to wait: for the answer, or for the confirmation.
+  _overlapBlocks(e) {
+    const t = this._overlaps[e];
+    return t ? t.sessions === void 0 || t.sessions.length > 0 && !t.confirmed : !1;
+  }
+  _overlapConfirmed(e) {
+    const t = this._overlaps[e];
+    return !!(t?.confirmed && t.sessions?.length);
+  }
+  _renderOverlap(e, t) {
+    const i = this._overlaps[e];
+    if (!i?.sessions?.length)
+      return d;
+    const s = this.hass.locale.language, n = this.hass.config.time_zone;
+    return o`<div class="overlap" role="alert">
+      <span>${t("overlap_warning")}</span>
+      <ul>
+        ${i.sessions.map(
+      (a) => o`<li>
+              ${C(a.plug_start, s, n)} –
+              ${C(a.plug_end, s, n)}
+            </li>`
+    )}
+      </ul>
+      <label class="edit-row edit-check">
+        <input
+          type="checkbox"
+          .checked=${i.confirmed}
+          @change=${(a) => {
+      const c = a.target.checked;
+      this._overlaps = { ...this._overlaps, [e]: { ...i, confirmed: c } };
+    }}
+        />
+        <span>${t("overlap_confirm")}</span>
+      </label>
+    </div>`;
   }
   static _omit(e, t) {
     const i = { ...e };
     return delete i[t], i;
   }
+  // The server rejected a save: ask again, so the confirmation is offered.
+  _recheckOverlaps(e) {
+    for (const t of e) {
+      const i = this._overlaps[t]?.query;
+      i !== void 0 && (this._overlaps = U._omit(this._overlaps, t), this._checkOverlap(t, JSON.parse(i)));
+    }
+  }
   async _run(e, t, i) {
     this._busyId = e;
     try {
-      await t(), this._editValues = Pe._omit(this._editValues, e), this._editError = Pe._omit(this._editError, e), this._editingId === e && (this._editingId = null), this._showNotice(this._t?.("edit_saved") ?? ""), await i();
+      await t(), this._editValues = U._omit(this._editValues, e), this._editError = U._omit(this._editError, e), this._editingId === e && (this._editingId = null);
+      for (const s of [e, M(e), P(e)])
+        this._overlaps = U._omit(this._overlaps, s);
+      return this._showNotice(this._t?.("edit_saved") ?? ""), await i(), !0;
     } catch (s) {
-      console.error("ev_charging: session correction failed", s), this._editError = { ...this._editError, [e]: this._t?.("edit_error") ?? "error" };
+      console.error("ev_charging: session correction failed", s);
+      const n = s.code === Mi, a = this._t?.(n ? "edit_overlap_error" : "edit_error") ?? "error";
+      return this._editError = { ...this._editError, [e]: a }, n && this._recheckOverlaps([e, M(e), P(e)]), !1;
     } finally {
       this._busyId = null;
     }
@@ -2510,27 +2612,41 @@ const f = class Pe extends b {
   _showNotice(e) {
     window.clearTimeout(this._noticeTimer), this._notice = e, this._noticeTimer = window.setTimeout(() => {
       this._notice = null;
-    }, Si);
+    }, Oi);
   }
   async _saveUpdate(e, t) {
-    const i = Tt(this._editValues[e.id] ?? {});
-    Object.keys(i).length !== 0 && await this._run(e.id, () => Dr(this.hass, e.id, i), t);
+    const i = Rt(this._editValues[e.id] ?? {});
+    Object.keys(i).length !== 0 && (this._overlapConfirmed(P(e.id)) && (i.confirm_overlap = !0), await this._run(e.id, () => lt(this.hass, e.id, i), t));
+  }
+  async _confirmEstimate(e, t) {
+    await this._run(
+      e.id,
+      () => lt(this.hass, e.id, { estimate_confirmed: !0 }),
+      t
+    );
   }
   async _saveVehicle(e, t) {
     const i = this._vehicleDraft[e.id];
-    i && await this._run(e.id, () => zr(this.hass, e.id, i), t);
+    if (!i)
+      return;
+    const s = this._overlapConfirmed(M(e.id));
+    await this._run(
+      e.id,
+      () => Lr(this.hass, e.id, i, s),
+      t
+    );
   }
   async _accept(e, t) {
-    await this._run(e.id, () => Ir(this.hass, e.id), t);
+    await this._run(e.id, () => Vr(this.hass, e.id), t);
   }
   async _resolve(e, t) {
-    await this._run(e.id, () => Nr(this.hass, e.id), t);
+    await this._run(e.id, () => Hr(this.hass, e.id), t);
   }
   async _remove(e, t) {
     window.confirm(this._t?.("edit_delete_confirm") ?? "") && (this._editingId = null, await this._run(
       e.id,
       async () => {
-        await Rr(this.hass, e.id);
+        await Fr(this.hass, e.id);
       },
       t
     ));
@@ -2547,63 +2663,84 @@ const f = class Pe extends b {
     </section>`;
   }
   _renderFollowupRow(e, t, i) {
-    const s = this.hass, n = s.locale.language, a = s.config.time_zone, c = vi(e), l = this._editValues[e.id] ?? {}, h = this._busyId === e.id, p = this._editError[e.id];
+    const s = this.hass, n = s.locale.language, a = s.config.time_zone, c = ki(e), l = this._editValues[e.id] ?? {}, _ = this._busyId === e.id, p = this._editError[e.id];
     return o`<div class="followup-row">
       <div class="followup-head">
-        <span class=${G({ vehicle: !0, unassigned: e.vehicle_id === null })}
-          >${Oe(e, t)}</span
+        <span class=${te({ vehicle: !0, unassigned: e.vehicle_id === null })}
+          >${De(e, t)}</span
         >
-        <span class="muted">${I(e.plug_start, n, a)}</span>
+        <span class="muted">${C(e.plug_start, n, a)}</span>
         <span class="chip">${t(`location_${e.location}`)}</span>
         ${e.status === "flagged" ? o`<span class="chip alert">${t("status_flagged")}</span>` : d}
         ${e.identification_conflict ? o`<span class="chip alert">${t("flag_identification_conflict")}</span>` : d}
+        ${e.location_conflict ? o`<span class="chip alert">${t("flag_location_conflict")}</span>` : d}
+        ${e.overlap_conflict ? o`<span class="chip alert">${t("flag_overlap_conflict")}</span>` : d}
       </div>
       ${e.open_fields.includes("vehicle_id") ? o`<div class="edit-vehicle">
-            ${Ee(
+            ${Oe(
       this._vehicles,
       this._vehicleDraft[e.id] ?? "",
-      (u) => this._setVehicleDraft(e.id, u),
+      (h) => this._setVehicleDraft(e.id, h),
       t
     )}
             <button
               class="text"
-              ?disabled=${h || !this._vehicleDraft[e.id]}
+              ?disabled=${_ || !this._vehicleDraft[e.id] || this._overlapBlocks(M(e.id))}
               @click=${() => this._saveVehicle(e, i)}
             >
               ${t("edit_assign_vehicle")}
             </button>
           </div>` : d}
-      ${c.length > 0 ? dt(
+      ${this._renderOverlap(M(e.id), t)}
+      ${c.length > 0 ? pt(
       e,
       c,
       l,
-      (u, $) => this._setDraft(e.id, u, $),
+      (h, v) => this._setEditField(e.id, h, v),
       t
     ) : d}
+      ${this._renderOverlap(P(e.id), t)}
       <div class="edit-actions">
         ${c.length > 0 ? o`<button
               class="text"
-              ?disabled=${h || !ht(l)}
+              ?disabled=${_ || !ft(l) || this._overlapBlocks(P(e.id))}
               @click=${() => this._saveUpdate(e, i)}
             >
               ${t("edit_save")}
             </button>` : d}
-        ${lt(e) ? o`<button class="text" ?disabled=${h} @click=${() => this._resolve(e, i)}>
+        ${this._renderConfirmEstimate(e, t, i)}
+        ${ut(e) ? o`<button class="text" ?disabled=${_} @click=${() => this._resolve(e, i)}>
               ${t("edit_resolve_flag")}
             </button>` : d}
-        ${ct(e) ? o`<button class="text" ?disabled=${h} @click=${() => this._accept(e, i)}>
+        ${_t(e) ? o`<button class="text" ?disabled=${_} @click=${() => this._accept(e, i)}>
               ${t("edit_accept")}
             </button>` : d}
         ${p ? o`<span class="edit-message error">${p}</span>` : d}
       </div>
     </div>`;
   }
+  _renderConfirmEstimate(e, t, i) {
+    if (!wi(e))
+      return d;
+    const s = x(
+      e.energy_kwh,
+      this.hass.locale.language,
+      e.energy_is_estimate
+    );
+    return o`<button
+      class="text"
+      ?disabled=${this._busyId === e.id}
+      @click=${() => this._confirmEstimate(e, i)}
+    >
+      ${t("edit_confirm_estimate", { energy: s })}
+    </button>`;
+  }
   // -------------------------------------------------------------- korrektur
   _toggleEdit(e) {
     this._editingId = this._editingId === e ? null : e;
   }
   _toggleCreate() {
-    this._creating = !this._creating, this._creating || (this._createValues = {});
+    this._creating = !this._creating, this._creating || (this._createValues = {}, this._overlaps = U._omit(this._overlaps, O));
   }
   async _createNew(e) {
     const t = this._createValues;
@@ -2614,12 +2751,12 @@ const f = class Pe extends b {
       plug_start: new Date(t.plug_start).toISOString(),
       plug_end: new Date(t.plug_end).toISOString()
     };
-    t.vehicle_id && (i.vehicle_id = t.vehicle_id), t.soc_start && (i.soc_start = Number(t.soc_start)), t.soc_end && (i.soc_end = Number(t.soc_end)), t.odometer_km && (i.odometer_km = Number(t.odometer_km)), t.energy_billed_kwh && (i.energy_billed_kwh = Number(t.energy_billed_kwh)), t.charge_type && (i.charge_type = t.charge_type), t.cost && (i.cost = Number(t.cost)), t.address && (i.address = t.address), t.note && (i.note = t.note), t.provider && (i.provider = t.provider), await this._run(Ce, () => Fr(this.hass, i), e), this._creating = !1, this._createValues = {};
+    t.vehicle_id && (i.vehicle_id = t.vehicle_id), t.soc_start && (i.soc_start = Number(t.soc_start)), t.soc_end && (i.soc_end = Number(t.soc_end)), t.odometer_km && (i.odometer_km = Number(t.odometer_km)), t.energy_billed_kwh && (i.energy_billed_kwh = Number(t.energy_billed_kwh)), t.charge_type && (i.charge_type = t.charge_type), t.cost && (i.cost = Number(t.cost)), t.address && (i.address = t.address), t.note && (i.note = t.note), t.provider && (i.provider = t.provider), this._overlapConfirmed(O) && (i.confirm_overlap = !0), await this._run(O, () => jr(this.hass, i), e) && (this._creating = !1, this._createValues = {});
   }
   _renderCorrection(e, t) {
     if (!this._yearSessions)
       return o`<div class="spinner" role="progressbar"></div>`;
-    const i = this.hass.config.time_zone, s = Me(this._yearSessions, t.month, i), n = Se(s, t.filters), a = async () => {
+    const i = this.hass.config.time_zone, s = Re(this._yearSessions, t.month, i), n = Ae(s, t.filters), a = async () => {
       await Promise.all([
         this._loadOpenSessions(this.hass, !0),
         this._loadYear(this.hass, t.year, !0)
@@ -2687,10 +2824,10 @@ const f = class Pe extends b {
     </div>`;
   }
   _renderCorrectionForm(e, t, i) {
-    const s = this._editValues[e.id] ?? {}, n = this._busyId === e.id, a = $i(e), c = this._vehicleDraft[e.id] ?? e.vehicle_id ?? "";
+    const s = this._editValues[e.id] ?? {}, n = this._busyId === e.id, a = Si(e), c = this._vehicleDraft[e.id] ?? e.vehicle_id ?? "";
     return o`<div class="edit-form">
       <div class="edit-vehicle">
-        ${Ee(
+        ${Oe(
       this._vehicles,
       c,
       (l) => this._setVehicleDraft(e.id, l),
@@ -2698,31 +2835,34 @@ const f = class Pe extends b {
     )}
         <button
           class="text"
-          ?disabled=${n || !c || c === e.vehicle_id}
+          ?disabled=${n || !c || c === e.vehicle_id || this._overlapBlocks(M(e.id))}
           @click=${() => this._saveVehicle(e, i)}
         >
           ${t("edit_assign_vehicle")}
         </button>
       </div>
-      ${dt(
+      ${this._renderOverlap(M(e.id), t)}
+      ${pt(
       e,
       a,
       s,
-      (l, h) => this._setDraft(e.id, l, h),
+      (l, _) => this._setEditField(e.id, l, _),
       t
     )}
+      ${this._renderOverlap(P(e.id), t)}
       <div class="edit-actions">
         <button
           class="text"
-          ?disabled=${n || !ht(s)}
+          ?disabled=${n || !ft(s) || this._overlapBlocks(P(e.id))}
           @click=${() => this._saveUpdate(e, i)}
         >
           ${t("edit_save")}
         </button>
-        ${lt(e) ? o`<button class="text" ?disabled=${n} @click=${() => this._resolve(e, i)}>
+        ${this._renderConfirmEstimate(e, t, i)}
+        ${ut(e) ? o`<button class="text" ?disabled=${n} @click=${() => this._resolve(e, i)}>
               ${t("edit_resolve_flag")}
             </button>` : d}
-        ${ct(e) ? o`<button class="text" ?disabled=${n} @click=${() => this._accept(e, i)}>
+        ${_t(e) ? o`<button class="text" ?disabled=${n} @click=${() => this._accept(e, i)}>
               ${t("edit_accept")}
             </button>` : d}
       </div>
@@ -2733,14 +2873,14 @@ const f = class Pe extends b {
     this._mergeRequest += 1, this._mergeSelection = [], this._mergeOdometer = {}, this._mergeCheck = void 0, this._mergeConfirming = !1, this._mergeFailed = !1;
   }
   _toggleMerge(e) {
-    this._mergeSelection = hi(this._mergeSelection, e), this._mergeConfirming = !1, this._checkMerge();
+    this._mergeSelection = gi(this._mergeSelection, e), this._mergeConfirming = !1, this._checkMerge();
   }
   _setMergeOdometer(e, t) {
     this._mergeOdometer = { ...this._mergeOdometer, [e]: t }, this._mergeConfirming = !1, this._checkMerge();
   }
   _mergeOdometerPayload() {
-    const e = ot(this._mergeSelection, this._yearSessions ?? []);
-    return _i(e, this._mergeOdometer);
+    const e = ht(this._mergeSelection, this._yearSessions ?? []);
+    return vi(e, this._mergeOdometer);
   }
   // Asks the server whether the selection may be merged and what the result
   // would be. Only the answer to the latest request is kept.
@@ -2748,7 +2888,7 @@ const f = class Pe extends b {
     const e = ++this._mergeRequest;
     if (this._mergeCheck = void 0, this._mergeFailed = !1, !(this._mergeSelection.length === 0 || !this.hass))
       try {
-        const t = await nt(
+        const t = await ct(
           this.hass,
           this._mergeSelection,
           this._mergeOdometerPayload(),
@@ -2762,7 +2902,7 @@ const f = class Pe extends b {
   async _confirmMerge(e) {
     this._mergeBusy = !0;
     try {
-      await nt(this.hass, this._mergeSelection, this._mergeOdometerPayload(), !1), this._editingId = null, this._resetMerge(), await e();
+      await ct(this.hass, this._mergeSelection, this._mergeOdometerPayload(), !1), this._editingId = null, this._resetMerge(), await e();
     } catch (t) {
       console.error("ev_charging: merging failed", t), this._mergeConfirming = !1, this._mergeFailed = !0;
     } finally {
@@ -2773,13 +2913,13 @@ const f = class Pe extends b {
     const i = this._mergeSelection;
     if (i.length === 0)
       return d;
-    const s = this.hass, n = s.locale.language, a = s.config.time_zone, c = ot(i, this._yearSessions ?? []), l = this._mergeCheck, h = l && l.violations.length === 0 ? l.session : null, p = this._mergeBusy;
+    const s = this.hass, n = s.locale.language, a = s.config.time_zone, c = ht(i, this._yearSessions ?? []), l = this._mergeCheck, _ = l && l.violations.length === 0 ? l.session : null, p = this._mergeBusy;
     return o`<div class="edit-form merge">
       <div class="edit-actions">
         <span>${e("merge_selected", { count: i.length })}</span>
         <button
           class="text"
-          ?disabled=${p || h === null || this._mergeConfirming}
+          ?disabled=${p || _ === null || this._mergeConfirming}
           @click=${() => {
       this._mergeConfirming = !0;
     }}
@@ -2793,19 +2933,19 @@ const f = class Pe extends b {
       </div>
       ${c.length > 0 ? o`<div class="edit-fields">
             ${c.map(
-      (u) => o`<label class="edit-row">
+      (h) => o`<label class="edit-row">
                 <span class="muted"
                   >${e("merge_odometer_prompt", {
-        date: I(u.plug_start, n, a)
+        date: C(h.plug_start, n, a)
       })}</span
                 >
                 <input
                   type="number"
                   min="0"
                   step="0.1"
-                  .value=${this._mergeOdometer[u.id] ?? ""}
+                  .value=${this._mergeOdometer[h.id] ?? ""}
                   ?disabled=${p}
-                  @input=${($) => this._setMergeOdometer(u.id, $.target.value)}
+                  @input=${(v) => this._setMergeOdometer(h.id, v.target.value)}
                 />
               </label>`
     )}
@@ -2815,13 +2955,13 @@ const f = class Pe extends b {
             <span>${e("merge_blocked")}</span>
             <ul>
               ${l.violations.map(
-      (u) => o`<li>${e(`merge_violation_${u}`)}</li>`
+      (h) => o`<li>${e(`merge_violation_${h}`)}</li>`
     )}
             </ul>
           </div>` : d}
-      ${this._mergeConfirming && h !== null ? o`<div class="merge-preview">
+      ${this._mergeConfirming && _ !== null ? o`<div class="merge-preview">
             <span class="muted">${e("merge_preview_title")}</span>
-            ${this._renderSession(h, e, !0)}
+            ${this._renderSession(_, e, !0)}
             <p class="merge-warning" role="alert">${e("merge_warning")}</p>
             <div class="edit-actions">
               <button
@@ -2845,16 +2985,21 @@ const f = class Pe extends b {
     </div>`;
   }
   _renderCreateForm(e, t) {
-    const i = this._createValues, s = (l, h) => {
-      this._createValues = { ...this._createValues, [l]: h };
-    }, n = this._busyId === Ce, a = this._editError[Ce], c = !!(i.location && i.plug_start && i.plug_end);
+    const i = this._createValues, s = (l, _) => {
+      this._createValues = { ...this._createValues, [l]: _ };
+      const { vehicle_id: p, plug_start: h, plug_end: v } = this._createValues, b = Me(h), F = Me(v);
+      this._checkOverlap(
+        O,
+        p && b && F ? { vehicle_id: p, plug_start: b, plug_end: F } : void 0
+      );
+    }, n = this._busyId === O, a = this._editError[O], c = !!(i.location && i.plug_start && i.plug_end);
     return o`<div class="edit-form">
       <div class="edit-fields">
         <label class="edit-row">
           <span class="muted">${e("filter_location")}</span>
           <select @change=${(l) => s("location", l.target.value)}>
             <option value="" .selected=${!i.location}>${e("filter_all")}</option>
-            ${ut.map(
+            ${gt.map(
       (l) => o`<option value=${l} .selected=${i.location === l}>
                   ${e(`location_${l}`)}
                 </option>`
@@ -2879,7 +3024,7 @@ const f = class Pe extends b {
         </label>
         <label class="edit-row">
           <span class="muted">${e("filter_vehicle")}</span>
-          ${Ee(
+          ${Oe(
       this._vehicles,
       i.vehicle_id ?? "",
       (l) => s("vehicle_id", l),
@@ -2973,8 +3118,13 @@ const f = class Pe extends b {
           />
         </label>
       </div>
+      ${this._renderOverlap(O, e)}
       <div class="edit-actions">
-        <button class="text" ?disabled=${n || !c} @click=${() => this._createNew(t)}>
+        <button
+          class="text"
+          ?disabled=${n || !c || this._overlapBlocks(O)}
+          @click=${() => this._createNew(t)}
+        >
           ${e("edit_create")}
         </button>
         ${a ? o`<span class="edit-message error">${a}</span>` : d}
@@ -3016,33 +3166,34 @@ const f = class Pe extends b {
     const s = this.hass, n = s.locale.language, a = s.config.time_zone, c = e.vehicle_id === null;
     return o`<details class="session" ?open=${i}>
       <summary>
-        <span class="c-date">${I(e.plug_start, n, a)}</span>
-        <span class=${G({ "c-vehicle": !0, vehicle: !0, unassigned: c })}
-          >${Oe(e, t)}</span
+        <span class="c-date">${C(e.plug_start, n, a)}</span>
+        <span class=${te({ "c-vehicle": !0, vehicle: !0, unassigned: c })}
+          >${De(e, t)}</span
         >
         <span class="c-location"><span class="chip">${t(`location_${e.location}`)}</span></span>
         <span class="c-type"><span class="chip">${t(`charge_type_${e.charge_type}`)}</span></span>
         <span class="c-energy num"
-          >${w(e.energy_kwh, n, e.energy_is_estimate)}</span
+          >${x(e.energy_kwh, n, e.energy_is_estimate)}</span
         >
-        <span class="c-cost num">${W(e.cost, n, s.config.currency)}</span>
+        <span class="c-cost num">${Z(e.cost, n, s.config.currency)}</span>
         <span class="c-duration num">${E(e.charge_duration_min)}</span>
         <span class="c-status">
           ${e.status === "complete" ? d : o`<span class="chip warn">${t(`status_${e.status}`)}</span>`}
           ${e.location_conflict ? o`<span class="chip alert">${t("flag_location_conflict")}</span>` : d}
           ${e.identification_conflict ? o`<span class="chip alert">${t("flag_identification_conflict")}</span>` : d}
+          ${e.overlap_conflict ? o`<span class="chip alert">${t("flag_overlap_conflict")}</span>` : d}
           ${e.energy_unallocated_kwh > 0 ? o`<span class="chip warn">${t("flag_unallocated_energy")}</span>` : d}
         </span>
       </summary>
-      ${Et(e, t, s)}
+      ${Ot(e, t, s)}
     </details>`;
   }
   static {
     this.styles = [
-      C,
-      Ct,
-      bi,
-      x`
+      A,
+      Mt,
+      Ci,
+      k`
       :host {
         display: block;
         --ev-columns: minmax(150px, 1.3fr) minmax(120px, 1.2fr) minmax(140px, 1.2fr) 56px
@@ -3420,6 +3571,12 @@ const f = class Pe extends b {
         padding-left: 20px;
       }
 
+      .overlap ul {
+        margin: 4px 0;
+        padding-left: 20px;
+      }
+
+      .overlap,
       .merge-blocked,
       .merge-warning {
         color: var(--error-color, #db4437);
@@ -3513,101 +3670,104 @@ g([
   m({ attribute: !1 })
 ], f.prototype, "initialState");
 g([
-  _()
+  u()
 ], f.prototype, "_state");
 g([
-  _()
+  u()
 ], f.prototype, "_t");
 g([
-  _()
+  u()
 ], f.prototype, "_yearSessions");
 g([
-  _()
+  u()
 ], f.prototype, "_years");
 g([
-  _()
+  u()
 ], f.prototype, "_vehicles");
 g([
-  _()
+  u()
 ], f.prototype, "_failed");
 g([
-  _()
+  u()
 ], f.prototype, "_transferEnabled");
 g([
-  _()
+  u()
 ], f.prototype, "_metric");
 g([
-  _()
+  u()
 ], f.prototype, "_openSessions");
 g([
-  _()
+  u()
 ], f.prototype, "_editingId");
 g([
-  _()
+  u()
 ], f.prototype, "_editValues");
 g([
-  _()
+  u()
 ], f.prototype, "_vehicleDraft");
 g([
-  _()
+  u()
 ], f.prototype, "_busyId");
 g([
-  _()
+  u()
 ], f.prototype, "_editError");
 g([
-  _()
+  u()
 ], f.prototype, "_creating");
 g([
-  _()
+  u()
 ], f.prototype, "_createValues");
 g([
-  _()
+  u()
 ], f.prototype, "_notice");
 g([
-  _()
+  u()
+], f.prototype, "_overlaps");
+g([
+  u()
 ], f.prototype, "_mergeSelection");
 g([
-  _()
+  u()
 ], f.prototype, "_mergeOdometer");
 g([
-  _()
+  u()
 ], f.prototype, "_mergeCheck");
 g([
-  _()
+  u()
 ], f.prototype, "_mergeConfirming");
 g([
-  _()
+  u()
 ], f.prototype, "_mergeBusy");
 g([
-  _()
+  u()
 ], f.prototype, "_mergeFailed");
-let Oi = f;
-var Pi = Object.defineProperty, me = (r, e, t, i) => {
+let zi = f;
+var Fi = Object.defineProperty, be = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
     (a = r[n]) && (s = a(e, t, s) || s);
-  return s && Pi(e, t, s), s;
+  return s && Fi(e, t, s), s;
 };
-const Ui = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
-class ae extends b {
+const Vi = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
+class he extends w {
   constructor() {
     super(...arguments), this.narrow = !1;
   }
   willUpdate() {
-    this._initialState === void 0 && (this._initialState = qr(this.route?.path ?? "", window.location.search));
+    this._initialState === void 0 && (this._initialState = Jr(this.route?.path ?? "", window.location.search));
   }
   _toggleMenu() {
     this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: !0, composed: !0 }));
   }
   _onStateChanged(e) {
     const t = this.route?.prefix ?? `/${this.panel?.url_path ?? ""}`;
-    window.history.replaceState(window.history.state, "", `${t}${Br(e.detail)}`);
+    window.history.replaceState(window.history.state, "", `${t}${Gr(e.detail)}`);
   }
   render() {
     return o`
       <header>
         ${this.narrow ? o`<button class="menu" @click=${() => this._toggleMenu()}>
               <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                <path d=${Ui} fill="currentColor"></path>
+                <path d=${Vi} fill="currentColor"></path>
               </svg>
             </button>` : d}
         <h1>${this.panel?.title ?? ""}</h1>
@@ -3623,8 +3783,8 @@ class ae extends b {
   }
   static {
     this.styles = [
-      C,
-      x`
+      A,
+      k`
       :host {
         display: block;
         height: 100%;
@@ -3671,24 +3831,24 @@ class ae extends b {
     ];
   }
 }
-me([
+be([
   m({ attribute: !1 })
-], ae.prototype, "hass");
-me([
+], he.prototype, "hass");
+be([
   m({ type: Boolean })
-], ae.prototype, "narrow");
-me([
+], he.prototype, "narrow");
+be([
   m({ attribute: !1 })
-], ae.prototype, "route");
-me([
+], he.prototype, "route");
+be([
   m({ attribute: !1 })
-], ae.prototype, "panel");
-var Di = Object.defineProperty, Mt = (r, e, t, i) => {
+], he.prototype, "panel");
+var Hi = Object.defineProperty, Dt = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
     (a = r[n]) && (s = a(e, t, s) || s);
-  return s && Di(e, t, s), s;
+  return s && Hi(e, t, s), s;
 };
-class Le extends b {
+class Be extends w {
   constructor() {
     super(...arguments), this.isPanel = !1;
   }
@@ -3710,8 +3870,8 @@ class Le extends b {
   }
   static {
     this.styles = [
-      C,
-      x`
+      A,
+      k`
       :host {
         display: block;
         background: var(--ha-card-background, var(--card-background-color, #fff));
@@ -3735,18 +3895,18 @@ class Le extends b {
     ];
   }
 }
-Mt([
+Dt([
   m({ attribute: !1 })
-], Le.prototype, "hass");
-Mt([
+], Be.prototype, "hass");
+Dt([
   m({ type: Boolean, reflect: !0, attribute: "is-panel" })
-], Le.prototype, "isPanel");
-var Ri = Object.defineProperty, je = (r, e, t, i) => {
+], Be.prototype, "isPanel");
+var Li = Object.defineProperty, qe = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
     (a = r[n]) && (s = a(e, t, s) || s);
-  return s && Ri(e, t, s), s;
+  return s && Li(e, t, s), s;
 };
-class ve extends b {
+class we extends w {
   constructor() {
     super(...arguments), this.sessions = [];
   }
@@ -3757,22 +3917,22 @@ class ve extends b {
     </ul>`;
   }
   _renderSession(e, t) {
-    const i = this.hass, s = i.locale.language, n = e.soc_start !== null && e.soc_end !== null ? `${M(e.soc_start, s)} → ${M(e.soc_end, s)}` : d;
+    const i = this.hass, s = i.locale.language, n = e.soc_start !== null && e.soc_end !== null ? `${D(e.soc_start, s)} → ${D(e.soc_end, s)}` : d;
     return o`<li>
       <details>
         <summary>
           <div class="line">
-            <span class=${G({ vehicle: !0, unassigned: e.vehicle_id === null })}
-              >${Oe(e, t)}</span
+            <span class=${te({ vehicle: !0, unassigned: e.vehicle_id === null })}
+              >${De(e, t)}</span
             >
             <span class="muted"
-              >${I(e.plug_start, s, i.config.time_zone)}</span
+              >${C(e.plug_start, s, i.config.time_zone)}</span
             >
           </div>
           <div class="line">
             <span>
-              ${w(e.energy_kwh, s, e.energy_is_estimate)} ·
-              ${W(e.cost, s, i.config.currency)} ·
+              ${x(e.energy_kwh, s, e.energy_is_estimate)} ·
+              ${Z(e.cost, s, i.config.currency)} ·
               ${E(e.charge_duration_min)}
             </span>
             <span class="muted">${n}</span>
@@ -3784,15 +3944,15 @@ class ve extends b {
             </span>
           </div>
         </summary>
-        ${Et(e, t, i)}
+        ${Ot(e, t, i)}
       </details>
     </li>`;
   }
   static {
     this.styles = [
-      C,
-      Ct,
-      x`
+      A,
+      Mt,
+      k`
       :host {
         display: block;
       }
@@ -3867,38 +4027,38 @@ class ve extends b {
     ];
   }
 }
-je([
+qe([
   m({ attribute: !1 })
-], ve.prototype, "hass");
-je([
+], we.prototype, "hass");
+qe([
   m({ attribute: !1 })
-], ve.prototype, "t");
-je([
+], we.prototype, "t");
+qe([
   m({ attribute: !1 })
-], ve.prototype, "sessions");
-var Ii = Object.defineProperty, U = (r, e, t, i) => {
+], we.prototype, "sessions");
+var ji = Object.defineProperty, z = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
     (a = r[n]) && (s = a(e, t, s) || s);
-  return s && Ii(e, t, s), s;
+  return s && ji(e, t, s), s;
 };
-const L = 3, We = 20, Ni = 600 * 1e3;
-function Ot(r) {
-  return Number.isInteger(r) && r >= 1 && r <= We;
+const Y = 3, Ye = 20, Wi = 600 * 1e3;
+function Nt(r) {
+  return Number.isInteger(r) && r >= 1 && r <= Ye;
 }
-class q extends b {
+class J extends w {
   constructor() {
     super(...arguments), this._config = {}, this._failed = !1, this._started = !1;
   }
   setConfig(e) {
-    if (!Ot(e.count ?? L))
-      throw new Error(`count must be a whole number from 1 to ${We}`);
+    if (!Nt(e.count ?? Y))
+      throw new Error(`count must be a whole number from 1 to ${Ye}`);
     this._config = e, this._started && this.hass && this._load(this.hass, !0);
   }
   getCardSize() {
-    return 1 + (this._config.count ?? L) * 2;
+    return 1 + (this._config.count ?? Y) * 2;
   }
   static getStubConfig() {
-    return { count: L };
+    return { count: Y };
   }
   static getConfigElement() {
     return document.createElement("ev-charging-recent-card-editor");
@@ -3906,7 +4066,7 @@ class q extends b {
   connectedCallback() {
     super.connectedCallback(), this._timer = window.setInterval(() => {
       this.hass && this._started && !this._failed && this._load(this.hass, !0);
-    }, Ni), this.hass && this._watchConnection(this.hass);
+    }, Wi), this.hass && this._watchConnection(this.hass);
   }
   disconnectedCallback() {
     window.clearInterval(this._timer), this._connectionUnsub?.(), this._connectionUnsub = void 0, super.disconnectedCallback();
@@ -3921,22 +4081,22 @@ class q extends b {
   // A load that raced a reconnect leaves the card failed; retry once the
   // connection is back instead of waiting only for a manual click.
   _watchConnection(e) {
-    this._connectionUnsub || (this._connectionUnsub = ge(e, () => {
+    this._connectionUnsub || (this._connectionUnsub = ye(e, () => {
       this._failed && this._retry();
     }));
   }
   async _start(e) {
     try {
-      this._t = await se(e);
+      this._t = await ce(e);
     } catch (t) {
-      console.error("ev_charging: loading translations failed", t), this._t = F({}), this._failed = !0;
+      console.error("ev_charging: loading translations failed", t), this._t = W({}), this._failed = !0;
       return;
     }
     await this._load(e, !1);
   }
   async _load(e, t) {
     try {
-      this._sessions = await wt(e, { limit: this._config.count ?? L }), this._failed = !1;
+      this._sessions = await Et(e, { limit: this._config.count ?? Y }), this._failed = !1;
     } catch (i) {
       console.error("ev_charging: loading sessions failed", i), t || (this._failed = !0);
     }
@@ -3960,8 +4120,8 @@ class q extends b {
   }
   static {
     this.styles = [
-      C,
-      x`
+      A,
+      k`
       :host {
         display: block;
         padding: 16px;
@@ -3981,22 +4141,22 @@ class q extends b {
     ];
   }
 }
-U([
+z([
   m({ attribute: !1 })
-], q.prototype, "hass");
-U([
-  _()
-], q.prototype, "_config");
-U([
-  _()
-], q.prototype, "_t");
-U([
-  _()
-], q.prototype, "_sessions");
-U([
-  _()
-], q.prototype, "_failed");
-class $e extends b {
+], J.prototype, "hass");
+z([
+  u()
+], J.prototype, "_config");
+z([
+  u()
+], J.prototype, "_t");
+z([
+  u()
+], J.prototype, "_sessions");
+z([
+  u()
+], J.prototype, "_failed");
+class xe extends w {
   constructor() {
     super(...arguments), this._config = {}, this._started = !1;
   }
@@ -4004,15 +4164,15 @@ class $e extends b {
     this._config = e;
   }
   willUpdate(e) {
-    e.has("hass") && this.hass && !this._started && (this._started = !0, se(this.hass).then(
+    e.has("hass") && this.hass && !this._started && (this._started = !0, ce(this.hass).then(
       (t) => this._t = t,
-      () => this._t = F({})
+      () => this._t = W({})
     ));
   }
   _changed(e) {
     const t = Number(e.target.value);
-    if (!Ot(t)) {
-      e.target.value = String(this._config.count ?? L);
+    if (!Nt(t)) {
+      e.target.value = String(this._config.count ?? Y);
       return;
     }
     this._config = { ...this._config, count: t }, this.dispatchEvent(
@@ -4030,17 +4190,17 @@ class $e extends b {
       <input
         type="number"
         min="1"
-        max=${We}
+        max=${Ye}
         step="1"
-        .value=${String(this._config.count ?? L)}
+        .value=${String(this._config.count ?? Y)}
         @change=${(t) => this._changed(t)}
       />
     </label>` : o``;
   }
   static {
     this.styles = [
-      C,
-      x`
+      A,
+      k`
       label {
         display: flex;
         align-items: center;
@@ -4061,29 +4221,29 @@ class $e extends b {
     ];
   }
 }
-U([
+z([
   m({ attribute: !1 })
-], $e.prototype, "hass");
-U([
-  _()
-], $e.prototype, "_config");
-U([
-  _()
-], $e.prototype, "_t");
-const zi = 35e5;
-function Fi(r) {
-  return r > zi;
+], xe.prototype, "hass");
+z([
+  u()
+], xe.prototype, "_config");
+z([
+  u()
+], xe.prototype, "_t");
+const Bi = 35e5;
+function qi(r) {
+  return r > Bi;
 }
-function pt(r) {
+function vt(r) {
   return String(r).padStart(2, "0");
 }
-function Hi(r) {
-  return `ev-charging-export-${r.getFullYear()}-${pt(r.getMonth() + 1)}-${pt(r.getDate())}.json`;
+function Yi(r) {
+  return `ev-charging-export-${r.getFullYear()}-${vt(r.getMonth() + 1)}-${vt(r.getDate())}.json`;
 }
-function Vi(r) {
+function Ki(r) {
   return JSON.stringify(r);
 }
-function Li(r) {
+function Zi(r) {
   try {
     const e = JSON.parse(r);
     if (typeof e == "object" && e !== null && !Array.isArray(e))
@@ -4092,7 +4252,7 @@ function Li(r) {
   }
   return { ok: !1 };
 }
-const ji = {
+const Gi = {
   transfer_disabled: "transfer_error_disabled",
   transfer_not_loaded: "transfer_error_not_loaded",
   transfer_too_large: "transfer_error_too_large",
@@ -4103,23 +4263,23 @@ const ji = {
   transfer_session_running: "transfer_error_session_running",
   transfer_failed: "transfer_error_failed"
 };
-function Ae(r) {
+function Pe(r) {
   const e = r?.code;
-  return typeof e == "string" && ji[e] || "transfer_error_unknown";
+  return typeof e == "string" && Gi[e] || "transfer_error_unknown";
 }
-var Wi = Object.defineProperty, Y = (r, e, t, i) => {
+var Ji = Object.defineProperty, X = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
     (a = r[n]) && (s = a(e, t, s) || s);
-  return s && Wi(e, t, s), s;
+  return s && Ji(e, t, s), s;
 };
-class H extends b {
+class B extends w {
   constructor() {
     super(...arguments), this._busy = !1, this._error = null, this._done = null, this._summary = null, this._pending = null;
   }
   static {
     this.styles = [
-      C,
-      x`
+      A,
+      k`
       section {
         display: flex;
         flex-direction: column;
@@ -4217,10 +4377,10 @@ class H extends b {
     if (!(!e || this._busy)) {
       this._reset(), this._busy = !0;
       try {
-        const t = await Vr(e), i = new Blob([Vi(t)], { type: "application/json" }), s = URL.createObjectURL(i), n = document.createElement("a");
-        n.href = s, n.download = Hi(/* @__PURE__ */ new Date()), document.body.appendChild(n), n.click(), n.remove(), window.setTimeout(() => URL.revokeObjectURL(s), 0), this._done = "transfer_export_done";
+        const t = await qr(e), i = new Blob([Ki(t)], { type: "application/json" }), s = URL.createObjectURL(i), n = document.createElement("a");
+        n.href = s, n.download = Yi(/* @__PURE__ */ new Date()), document.body.appendChild(n), n.click(), n.remove(), window.setTimeout(() => URL.revokeObjectURL(s), 0), this._done = "transfer_export_done";
       } catch (t) {
-        this._error = Ae(t);
+        this._error = Pe(t);
       } finally {
         this._busy = !1;
       }
@@ -4230,20 +4390,20 @@ class H extends b {
   async _choose(e) {
     const t = e.target, i = t.files?.[0], s = this.hass;
     if (this._reset(), !(!i || !s)) {
-      if (Fi(i.size)) {
+      if (qi(i.size)) {
         this._error = "transfer_error_too_large", t.value = "";
         return;
       }
       this._busy = !0;
       try {
-        const n = Li(await i.text());
+        const n = Zi(await i.text());
         if (!n.ok) {
           this._error = "transfer_error_invalid_format";
           return;
         }
-        this._summary = await at(s, n.data, !1), this._pending = n.data;
+        this._summary = await dt(s, n.data, !1), this._pending = n.data;
       } catch (n) {
-        this._error = Ae(n);
+        this._error = Pe(n);
       } finally {
         this._busy = !1, t.value = "";
       }
@@ -4254,9 +4414,9 @@ class H extends b {
     if (!(!e || !t || this._busy)) {
       this._busy = !0, this._error = null;
       try {
-        await at(e, t, !0), this._summary = null, this._pending = null, this._done = "transfer_import_done", this.dispatchEvent(new CustomEvent("ev-data-replaced", { bubbles: !0, composed: !0 }));
+        await dt(e, t, !0), this._summary = null, this._pending = null, this._done = "transfer_import_done", this.dispatchEvent(new CustomEvent("ev-data-replaced", { bubbles: !0, composed: !0 }));
       } catch (i) {
-        this._error = Ae(i);
+        this._error = Pe(i);
       } finally {
         this._busy = !1;
       }
@@ -4266,25 +4426,25 @@ class H extends b {
     this._reset();
   }
 }
-Y([
+X([
   m({ attribute: !1 })
-], H.prototype, "hass");
-Y([
+], B.prototype, "hass");
+X([
   m({ attribute: !1 })
-], H.prototype, "t");
-Y([
-  _()
-], H.prototype, "_busy");
-Y([
-  _()
-], H.prototype, "_error");
-Y([
-  _()
-], H.prototype, "_done");
-Y([
-  _()
-], H.prototype, "_summary");
-function Bi(r, e) {
+], B.prototype, "t");
+X([
+  u()
+], B.prototype, "_busy");
+X([
+  u()
+], B.prototype, "_error");
+X([
+  u()
+], B.prototype, "_done");
+X([
+  u()
+], B.prototype, "_summary");
+function Xi(r, e) {
   let t = !0;
   for (const [i, s] of e)
     if (!r.get(i)) {
@@ -4296,38 +4456,38 @@ function Bi(r, e) {
     }
   return t;
 }
-function qi(r, e = {}) {
+function Qi(r, e = {}) {
   const t = e.registry ?? (() => window.customElements);
   let i = !1;
   const s = () => {
-    !Bi(t(), r) && !i && (i = !0, e.onIncomplete?.());
+    !Xi(t(), r) && !i && (i = !0, e.onIncomplete?.());
   };
   s();
   const n = setInterval(s, e.intervalMs ?? 2e3);
   return () => clearInterval(n);
 }
-qi(
+Qi(
   [
-    ["ev-charging-panel-view", Oi],
-    ["ev-charging-session-list", ve],
-    ["ev-charging-transfer", H],
-    ["ev-charging-panel", ae],
-    ["ev-charging-panel-card", Le],
-    ["ev-charging-recent-card", q],
-    ["ev-charging-recent-card-editor", $e],
-    ["ev-charging-live-card", A],
-    ["ev-charging-month-card", B]
+    ["ev-charging-panel-view", zi],
+    ["ev-charging-session-list", we],
+    ["ev-charging-transfer", B],
+    ["ev-charging-panel", he],
+    ["ev-charging-panel-card", Be],
+    ["ev-charging-recent-card", J],
+    ["ev-charging-recent-card-editor", xe],
+    ["ev-charging-live-card", T],
+    ["ev-charging-month-card", G]
   ],
   {
     onIncomplete: () => console.warn("ev_charging: the element registry of this page refuses the cards")
   }
 );
-const _e = window;
-_e.customCards = _e.customCards ?? [];
+const me = window;
+me.customCards = me.customCards ?? [];
 for (const r of [
   "ev-charging-panel-card",
   "ev-charging-recent-card",
   "ev-charging-live-card",
   "ev-charging-month-card"
 ])
-  _e.customCards.some((e) => e.type === r) || _e.customCards.push({ type: r, name: r });
+  me.customCards.some((e) => e.type === r) || me.customCards.push({ type: r, name: r });

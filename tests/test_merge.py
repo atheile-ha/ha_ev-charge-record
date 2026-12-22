@@ -44,6 +44,7 @@ def _session(session_id: str, start: str, end: str, **overrides: Any) -> Session
         "energy_grid_kwh": 0.0,
         "energy_solar_kwh": 0.0,
         "cost": 5.0,
+        "estimate_confirmed": True,
         "phases": (Phase(start=start, end=end, duration_min=20.0),),
         "phase_count": 1,
     }
@@ -264,7 +265,8 @@ def test_source_open_fields_are_kept_only_while_still_missing() -> None:
     merged = _merge(sources)
 
     assert merged.soc_end == 80
-    assert merged.open_fields == ()
+    # A cost that was open in a source stays open although a sum exists.
+    assert merged.open_fields == ("cost",)
 
 
 def test_soc_missing_everywhere_is_open() -> None:
@@ -352,3 +354,14 @@ def test_replace_by_merged_swaps_the_sources_for_the_merged_session() -> None:
 def test_replace_by_merged_raises_for_a_missing_source() -> None:
     with pytest.raises(MissingSessionsError):
         replace_by_merged(_three()[:2], ["a", "b", "c"], _merge)
+
+
+def test_a_merge_confirms_nothing_the_user_did_not_confirm() -> None:
+    """A billed source leaves the merged estimate unconfirmed and the energy open."""
+    sources = _three()[:2]
+    sources[0] = replace(sources[0], estimate_confirmed=False, energy_billed_kwh=11.0)
+
+    merged = _merge(sources)
+
+    assert not merged.estimate_confirmed
+    assert "energy_kwh" in merged.open_fields

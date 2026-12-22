@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues, type TemplateResul
 import { property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import {
+  checkOverlap,
   closeFollowup,
   resolveFlag,
   correctVehicle,
@@ -13,6 +14,7 @@ import {
   listYear,
   mergeSessions,
   updateSession,
+  type OverlapQuery,
   type SessionCreate,
 } from "./api";
 import { onConnectionReady, reconnectPlan } from "./connection";
@@ -62,6 +64,7 @@ import {
   buildUpdatePayload,
   editStyles,
   canAcceptFollowup,
+  canConfirmEstimate,
   canResolveFlag,
   fieldsForCorrection,
   fieldsForOpenSession,
@@ -91,6 +94,23 @@ const NOTICE_DURATION_MS = 4000;
 // Pseudo id under which the create-session form tracks its own busy and
 // error state, alongside the per-session ids used by the other actions.
 const CREATE_KEY = "__create__";
+
+const OVERLAP_ERROR = "session_overlap";
+
+// What a form would overlap, and whether the user accepted that.
+interface OverlapState {
+  query: string;
+  sessions?: Session[];
+  confirmed: boolean;
+}
+
+const vehicleKey = (id: string): string => `vehicle:${id}`;
+const plugEndKey = (id: string): string => `plug_end:${id}`;
+
+function isoOrUndefined(value: string | undefined): string | undefined {
+  const date = new Date(value ?? "");
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
 
 const CHEVRON_LEFT = "M15.41,16.58L10.83,12L15.41,7.42L14,6L8,12L14,18L15.41,16.58Z";
 const CHEVRON_RIGHT = "M8.59,16.58L13.17,12L8.59,7.42L10,6L16,12L10,18L8.59,16.58Z";
@@ -143,6 +163,7 @@ export class EvChargingPanelView extends LitElement {
   @state() private _creating = false;
   @state() private _createValues: Record<string, string> = {};
   @state() private _notice: string | null = null;
+  @state() private _overlaps: Record<string, OverlapState> = {};
   private _noticeTimer?: number;
 
   @state() private _mergeSelection: string[] = [];
@@ -467,6 +488,7 @@ export class EvChargingPanelView extends LitElement {
       ["total_duration", formatDuration(month.charge_duration_min)],
       ["total_sessions", String(month.count)],
       ["open_followups", String(month.open_followups)],
+      ["total_not_deliverable", String(month.not_deliverable)],
     ];
     return html`<div class="tiles">
       ${tiles.map(
@@ -673,6 +695,91 @@ export class EvChargingPanelView extends LitElement {
 
   private _setVehicleDraft(id: string, value: string): void {
     this._vehicleDraft = { ...this._vehicleDraft, [id]: value };
+    void this._checkOverlap(
+      vehicleKey(id),
+      value ? { session_id: id, vehicle_id: value } : undefined,
+    );
+  }
+
+  private _setEditField(id: string, field: EditFieldName, value: string): void {
+    this._setDraft(id, field, value);
+    if (field === "plug_end") {
+      const end = isoOrUndefined(value);
+      void this._checkOverlap(plugEndKey(id), end ? { session_id: id, plug_end: end } : undefined);
+    }
+  }
+
+  // Asks what a form would overlap. Only the answer to the latest request for
+  // a form is kept; without a complete request the warning is dropped.
+  private async _checkOverlap(key: string, query: OverlapQuery | undefined): Promise<void> {
+    if (!query || !this.hass) {
+      this._overlaps = EvChargingPanelView._omit(this._overlaps, key);
+      return;
+    }
+    const text = JSON.stringify(query);
+    if (this._overlaps[key]?.query === text) {
+      return;
+    }
+    this._overlaps = { ...this._overlaps, [key]: { query: text, confirmed: false } };
+    try {
+      const sessions = await checkOverlap(this.hass, query);
+      if (this._overlaps[key]?.query === text) {
+        this._overlaps = {
+          ...this._overlaps,
+          [key]: { query: text, sessions, confirmed: false },
+        };
+      }
+    } catch (error) {
+      // The write checks again itself and rejects an unconfirmed overlap.
+      console.error("ev_charging: checking for overlaps failed", error);
+      this._overlaps = EvChargingPanelView._omit(this._overlaps, key);
+    }
+  }
+
+  // Whether saving has to wait: for the answer, or for the confirmation.
+  private _overlapBlocks(key: string): boolean {
+    const entry = this._overlaps[key];
+    if (!entry) {
+      return false;
+    }
+    return entry.sessions === undefined || (entry.sessions.length > 0 && !entry.confirmed);
+  }
+
+  private _overlapConfirmed(key: string): boolean {
+    const entry = this._overlaps[key];
+    return Boolean(entry?.confirmed && entry.sessions?.length);
+  }
+
+  private _renderOverlap(key: string, t: Translate): TemplateResult | typeof nothing {
+    const entry = this._overlaps[key];
+    if (!entry?.sessions?.length) {
+      return nothing;
+    }
+    const locale = this.hass!.locale.language;
+    const zone = this.hass!.config.time_zone;
+    return html`<div class="overlap" role="alert">
+      <span>${t("overlap_warning")}</span>
+      <ul>
+        ${entry.sessions.map(
+          (session) =>
+            html`<li>
+              ${formatDateTime(session.plug_start, locale, zone)} –
+              ${formatDateTime(session.plug_end, locale, zone)}
+            </li>`,
+        )}
+      </ul>
+      <label class="edit-row edit-check">
+        <input
+          type="checkbox"
+          .checked=${entry.confirmed}
+          @change=${(event: Event) => {
+            const confirmed = (event.target as HTMLInputElement).checked;
+            this._overlaps = { ...this._overlaps, [key]: { ...entry, confirmed } };
+          }}
+        />
+        <span>${t("overlap_confirm")}</span>
+      </label>
+    </div>`;
   }
 
   private static _omit<T>(record: Record<string, T>, id: string): Record<string, T> {
@@ -681,11 +788,22 @@ export class EvChargingPanelView extends LitElement {
     return next;
   }
 
+  // The server rejected a save: ask again, so the confirmation is offered.
+  private _recheckOverlaps(keys: string[]): void {
+    for (const key of keys) {
+      const query = this._overlaps[key]?.query;
+      if (query !== undefined) {
+        this._overlaps = EvChargingPanelView._omit(this._overlaps, key);
+        void this._checkOverlap(key, JSON.parse(query) as OverlapQuery);
+      }
+    }
+  }
+
   private async _run(
     id: string,
     action: () => Promise<unknown>,
     reload: () => Promise<void>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     this._busyId = id;
     try {
       await action();
@@ -694,11 +812,21 @@ export class EvChargingPanelView extends LitElement {
       if (this._editingId === id) {
         this._editingId = null;
       }
+      for (const key of [id, vehicleKey(id), plugEndKey(id)]) {
+        this._overlaps = EvChargingPanelView._omit(this._overlaps, key);
+      }
       this._showNotice(this._t?.("edit_saved") ?? "");
       await reload();
+      return true;
     } catch (error) {
       console.error("ev_charging: session correction failed", error);
-      this._editError = { ...this._editError, [id]: this._t?.("edit_error") ?? "error" };
+      const overlap = (error as { code?: string }).code === OVERLAP_ERROR;
+      const text = this._t?.(overlap ? "edit_overlap_error" : "edit_error") ?? "error";
+      this._editError = { ...this._editError, [id]: text };
+      if (overlap) {
+        this._recheckOverlaps([id, vehicleKey(id), plugEndKey(id)]);
+      }
+      return false;
     } finally {
       this._busyId = null;
     }
@@ -718,7 +846,18 @@ export class EvChargingPanelView extends LitElement {
     if (Object.keys(payload).length === 0) {
       return;
     }
+    if (this._overlapConfirmed(plugEndKey(session.id))) {
+      payload.confirm_overlap = true;
+    }
     await this._run(session.id, () => updateSession(this.hass!, session.id, payload), reload);
+  }
+
+  private async _confirmEstimate(session: Session, reload: () => Promise<void>): Promise<void> {
+    await this._run(
+      session.id,
+      () => updateSession(this.hass!, session.id, { estimate_confirmed: true }),
+      reload,
+    );
   }
 
   private async _saveVehicle(session: Session, reload: () => Promise<void>): Promise<void> {
@@ -726,7 +865,12 @@ export class EvChargingPanelView extends LitElement {
     if (!vehicleId) {
       return;
     }
-    await this._run(session.id, () => correctVehicle(this.hass!, session.id, vehicleId), reload);
+    const confirmed = this._overlapConfirmed(vehicleKey(session.id));
+    await this._run(
+      session.id,
+      () => correctVehicle(this.hass!, session.id, vehicleId, confirmed),
+      reload,
+    );
   }
 
   private async _accept(session: Session, reload: () => Promise<void>): Promise<void> {
@@ -792,6 +936,12 @@ export class EvChargingPanelView extends LitElement {
         ${session.identification_conflict
           ? html`<span class="chip alert">${t("flag_identification_conflict")}</span>`
           : nothing}
+        ${session.location_conflict
+          ? html`<span class="chip alert">${t("flag_location_conflict")}</span>`
+          : nothing}
+        ${session.overlap_conflict
+          ? html`<span class="chip alert">${t("flag_overlap_conflict")}</span>`
+          : nothing}
       </div>
       ${session.open_fields.includes("vehicle_id")
         ? html`<div class="edit-vehicle">
@@ -803,32 +953,39 @@ export class EvChargingPanelView extends LitElement {
             )}
             <button
               class="text"
-              ?disabled=${busy || !this._vehicleDraft[session.id]}
+              ?disabled=${busy ||
+              !this._vehicleDraft[session.id] ||
+              this._overlapBlocks(vehicleKey(session.id))}
               @click=${() => this._saveVehicle(session, reload)}
             >
               ${t("edit_assign_vehicle")}
             </button>
           </div>`
         : nothing}
+      ${this._renderOverlap(vehicleKey(session.id), t)}
       ${fields.length > 0
         ? renderEditFields(
             session,
             fields,
             values,
-            (field, value) => this._setDraft(session.id, field, value),
+            (field, value) => this._setEditField(session.id, field, value),
             t,
           )
         : nothing}
+      ${this._renderOverlap(plugEndKey(session.id), t)}
       <div class="edit-actions">
         ${fields.length > 0
           ? html`<button
               class="text"
-              ?disabled=${busy || !hasUpdatePayload(values)}
+              ?disabled=${busy ||
+              !hasUpdatePayload(values) ||
+              this._overlapBlocks(plugEndKey(session.id))}
               @click=${() => this._saveUpdate(session, reload)}
             >
               ${t("edit_save")}
             </button>`
           : nothing}
+        ${this._renderConfirmEstimate(session, t, reload)}
         ${canResolveFlag(session)
           ? html`<button class="text" ?disabled=${busy} @click=${() => this._resolve(session, reload)}>
               ${t("edit_resolve_flag")}
@@ -844,6 +1001,28 @@ export class EvChargingPanelView extends LitElement {
     </div>`;
   }
 
+  private _renderConfirmEstimate(
+    session: Session,
+    t: Translate,
+    reload: () => Promise<void>,
+  ): TemplateResult | typeof nothing {
+    if (!canConfirmEstimate(session)) {
+      return nothing;
+    }
+    const energy = formatEnergy(
+      session.energy_kwh,
+      this.hass!.locale.language,
+      session.energy_is_estimate,
+    );
+    return html`<button
+      class="text"
+      ?disabled=${this._busyId === session.id}
+      @click=${() => this._confirmEstimate(session, reload)}
+    >
+      ${t("edit_confirm_estimate", { energy })}
+    </button>`;
+  }
+
   // -------------------------------------------------------------- korrektur
 
   private _toggleEdit(id: string): void {
@@ -854,6 +1033,7 @@ export class EvChargingPanelView extends LitElement {
     this._creating = !this._creating;
     if (!this._creating) {
       this._createValues = {};
+      this._overlaps = EvChargingPanelView._omit(this._overlaps, CREATE_KEY);
     }
   }
 
@@ -877,9 +1057,12 @@ export class EvChargingPanelView extends LitElement {
     if (values.address) fields.address = values.address;
     if (values.note) fields.note = values.note;
     if (values.provider) fields.provider = values.provider;
-    await this._run(CREATE_KEY, () => createSession(this.hass!, fields), reload);
-    this._creating = false;
-    this._createValues = {};
+    if (this._overlapConfirmed(CREATE_KEY)) fields.confirm_overlap = true;
+    // A rejected entry stays in the form.
+    if (await this._run(CREATE_KEY, () => createSession(this.hass!, fields), reload)) {
+      this._creating = false;
+      this._createValues = {};
+    }
   }
 
   private _renderCorrection(t: Translate, state: PanelState): TemplateResult {
@@ -990,27 +1173,35 @@ export class EvChargingPanelView extends LitElement {
         )}
         <button
           class="text"
-          ?disabled=${busy || !vehicleDraft || vehicleDraft === session.vehicle_id}
+          ?disabled=${busy ||
+          !vehicleDraft ||
+          vehicleDraft === session.vehicle_id ||
+          this._overlapBlocks(vehicleKey(session.id))}
           @click=${() => this._saveVehicle(session, reload)}
         >
           ${t("edit_assign_vehicle")}
         </button>
       </div>
+      ${this._renderOverlap(vehicleKey(session.id), t)}
       ${renderEditFields(
         session,
         fields,
         values,
-        (field, value) => this._setDraft(session.id, field, value),
+        (field, value) => this._setEditField(session.id, field, value),
         t,
       )}
+      ${this._renderOverlap(plugEndKey(session.id), t)}
       <div class="edit-actions">
         <button
           class="text"
-          ?disabled=${busy || !hasUpdatePayload(values)}
+          ?disabled=${busy ||
+          !hasUpdatePayload(values) ||
+          this._overlapBlocks(plugEndKey(session.id))}
           @click=${() => this._saveUpdate(session, reload)}
         >
           ${t("edit_save")}
         </button>
+        ${this._renderConfirmEstimate(session, t, reload)}
         ${canResolveFlag(session)
           ? html`<button class="text" ?disabled=${busy} @click=${() => this._resolve(session, reload)}>
               ${t("edit_resolve_flag")}
@@ -1197,6 +1388,13 @@ export class EvChargingPanelView extends LitElement {
     const values = this._createValues;
     const set = (field: string, value: string): void => {
       this._createValues = { ...this._createValues, [field]: value };
+      const { vehicle_id, plug_start, plug_end } = this._createValues;
+      const start = isoOrUndefined(plug_start);
+      const end = isoOrUndefined(plug_end);
+      void this._checkOverlap(
+        CREATE_KEY,
+        vehicle_id && start && end ? { vehicle_id, plug_start: start, plug_end: end } : undefined,
+      );
     };
     const busy = this._busyId === CREATE_KEY;
     const error = this._editError[CREATE_KEY];
@@ -1328,8 +1526,13 @@ export class EvChargingPanelView extends LitElement {
           />
         </label>
       </div>
+      ${this._renderOverlap(CREATE_KEY, t)}
       <div class="edit-actions">
-        <button class="text" ?disabled=${busy || !ready} @click=${() => this._createNew(reload)}>
+        <button
+          class="text"
+          ?disabled=${busy || !ready || this._overlapBlocks(CREATE_KEY)}
+          @click=${() => this._createNew(reload)}
+        >
           ${t("edit_create")}
         </button>
         ${error ? html`<span class="edit-message error">${error}</span>` : nothing}
@@ -1403,6 +1606,9 @@ export class EvChargingPanelView extends LitElement {
             : nothing}
           ${session.identification_conflict
             ? html`<span class="chip alert">${t("flag_identification_conflict")}</span>`
+            : nothing}
+          ${session.overlap_conflict
+            ? html`<span class="chip alert">${t("flag_overlap_conflict")}</span>`
             : nothing}
           ${session.energy_unallocated_kwh > 0
             ? html`<span class="chip warn">${t("flag_unallocated_energy")}</span>`
@@ -1795,6 +2001,12 @@ export class EvChargingPanelView extends LitElement {
         padding-left: 20px;
       }
 
+      .overlap ul {
+        margin: 4px 0;
+        padding-left: 20px;
+      }
+
+      .overlap,
       .merge-blocked,
       .merge-warning {
         color: var(--error-color, #db4437);
