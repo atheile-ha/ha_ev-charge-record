@@ -80,4 +80,11 @@ jobs:
             pip install --upgrade git+https://github.com/home-assistant/core.git@dev
           fi
       - name: Run tests
-        run: pytest --cov=custom_components/ev_charging --cov-report=term-missing
+        run: |
+          # The respx plugin imports httpx at load time, before Home Assistant
+          # dev can alias it to httpx2. The tests do not use respx.
+          if [ "${{ matrix.ha }}" = "dev" ]; then
+            pytest -p no:respx --cov=custom_components/ev_charging --cov-report=term-missing
+          else
+            pytest --cov=custom_components/ev_charging --cov-report=term-missing
+          fi
