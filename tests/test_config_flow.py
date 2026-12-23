@@ -142,6 +142,11 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
         "wallbox_seq": 0,
         "vehicle_seq": 0,
         "data_transfer_enabled": False,
+        "api_enabled": False,
+        "api_allowed_users": [],
+        "api_include_address": False,
+        "api_vehicles": [],
+        "api_tombstone_retention_days": 0,
         **EXPECTED_HUB_SETTINGS,
     }
     assert result["options"] == {}

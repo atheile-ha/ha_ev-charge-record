@@ -185,3 +185,35 @@ merge_sessions:
     odometer_km:
       selector:
         object:
+get_charging_sessions:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: ev_charging
+    after_sequence:
+      default: 0
+      selector:
+        number:
+          min: 0
+          mode: box
+    vehicle_id:
+      selector:
+        text:
+    include_deleted:
+      default: true
+      selector:
+        boolean:
+    limit:
+      default: 200
+      selector:
+        number:
+          min: 1
+          max: 500
+          mode: box
+get_vehicles:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: ev_charging

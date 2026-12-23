@@ -16,14 +16,17 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     DOMAIN,
+    STORAGE_MINOR_VERSION_API,
     STORAGE_MINOR_VERSION_EFFICIENCY,
     STORAGE_MINOR_VERSION_JOURNAL,
     STORAGE_MINOR_VERSION_RUNTIME,
     STORAGE_MINOR_VERSION_SESSIONS,
+    STORAGE_VERSION_API,
     STORAGE_VERSION_EFFICIENCY,
     STORAGE_VERSION_JOURNAL,
     STORAGE_VERSION_RUNTIME,
     STORAGE_VERSION_SESSIONS,
+    STORE_KEY_API,
     STORE_KEY_EFFICIENCY,
     STORE_KEY_JOURNAL,
     STORE_KEY_RUNTIME,
@@ -38,6 +41,10 @@ _DATA_YEAR_STORES = "session_year_stores"
 _DATA_RUNTIME_STORE = "runtime_store"
 _DATA_JOURNAL_STORE = "journal_store"
 _DATA_EFFICIENCY_STORE = "efficiency_store"
+_DATA_API_STORE = "api_store"
+# The API object built on the index store.
+DATA_API = "api"
+_DATA_SESSION_WRITES = "session_writes"
 
 
 def _backup_store_file(path: str, old_major_version: int, old_minor_version: int) -> None:
@@ -143,6 +150,7 @@ class SessionYearStore:
                     minor_version=STORAGE_MINOR_VERSION_SESSIONS,
                 )
             )
+        self._hass = hass
         self._slot: _YearSlot = year_stores[year]
         self._store = self._slot.store
         self._lock = self._slot.lock
@@ -184,12 +192,24 @@ class SessionYearStore:
                 )
             except BaseException:
                 slot.sessions = None
+                _count_session_write(self._hass)
                 raise
             slot.sessions = updated
+            _count_session_write(self._hass)
 
     async def async_save(self, sessions: list[Session]) -> None:
         """Replace the full session list of this year."""
         await self.async_update(lambda _current: list(sessions))
+
+
+def session_write_count(hass: HomeAssistant) -> int:
+    """Return how often session lists were written since Home Assistant started."""
+    return hass.data.get(DOMAIN, {}).get(_DATA_SESSION_WRITES, 0)
+
+
+def _count_session_write(hass: HomeAssistant) -> None:
+    domain_data = hass.data.setdefault(DOMAIN, {})
+    domain_data[_DATA_SESSION_WRITES] = domain_data.get(_DATA_SESSION_WRITES, 0) + 1
 
 
 class MissingSessionsError(LookupError):
@@ -318,6 +338,35 @@ class EfficiencyStore:
             await self._store.async_save(data)
 
 
+class ApiIndexStore:
+    """Access to the index of the sessions API. async_save is the only write path.
+
+    The index outlives the config entry, so a sequence number is never handed
+    out twice. Its caller serializes all access.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Return the shared index store, creating it on first use."""
+        domain_data = hass.data.setdefault(DOMAIN, {})
+        if _DATA_API_STORE not in domain_data:
+            domain_data[_DATA_API_STORE] = _MigratingStore(
+                hass,
+                STORAGE_VERSION_API,
+                STORE_KEY_API,
+                minor_version=STORAGE_MINOR_VERSION_API,
+                atomic_writes=True,
+            )
+        self._store = domain_data[_DATA_API_STORE]
+
+    async def async_load(self) -> dict[str, Any] | None:
+        """Return the stored index, None if there is none."""
+        return await self._store.async_load()
+
+    async def async_save(self, data: dict[str, Any]) -> None:
+        """Replace the stored index."""
+        await self._store.async_save(data)
+
+
 async def async_remove_entry_stores(hass: HomeAssistant) -> None:
     """Discard the runtime state, the efficiency factors and the journal on removal.
 
@@ -332,6 +381,9 @@ async def async_remove_entry_stores(hass: HomeAssistant) -> None:
     domain_data.pop(_DATA_RUNTIME_STORE, None)
     domain_data.pop(_DATA_EFFICIENCY_STORE, None)
     domain_data.pop(_DATA_JOURNAL_STORE, None)
+    # The file of the API index stays; only the objects in memory go.
+    domain_data.pop(_DATA_API_STORE, None)
+    domain_data.pop(DATA_API, None)
     if not domain_data:
         hass.data.pop(DOMAIN, None)
     _LOGGER.info("Discarded the runtime state, the efficiency factors and the journal")

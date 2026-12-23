@@ -25,8 +25,9 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
-from . import efficiency, problems, resolver
+from . import api, efficiency, problems, resolver
 from .const import (
+    API_SETTING_DEFAULTS,
     CARD_TYPES,
     CHARGE_TYPE_SOURCES,
     CHARGE_TYPES,
@@ -730,8 +731,9 @@ async def async_import(
         raise TransferError(TRANSFER_ERROR_SESSION_RUNNING)
 
     try:
-        for year in sorted({*await async_list_session_years(hass), *parsed.sessions}):
-            await SessionYearStore(hass, year).async_save(list(parsed.sessions.get(year, ())))
+        async with api.async_replacing_data(hass):
+            for year in sorted({*await async_list_session_years(hass), *parsed.sessions}):
+                await SessionYearStore(hass, year).async_save(list(parsed.sessions.get(year, ())))
 
         old_ids = [entry.entry_id, *entry.subentries]
         hass.config_entries.async_update_entry(
@@ -739,6 +741,10 @@ async def async_import(
             data={
                 **plan.main,
                 CONF_DATA_TRANSFER_ENABLED: entry.data.get(CONF_DATA_TRANSFER_ENABLED, False),
+                **{
+                    key: entry.data.get(key, default)
+                    for key, default in API_SETTING_DEFAULTS.items()
+                },
             },
         )
         for subentry_id in list(entry.subentries):

@@ -10,7 +10,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from custom_components.ev_charging import journal, transfer
+from custom_components.ev_charging import api, journal, transfer
 from custom_components.ev_charging.const import (
     CONF_DATA_TRANSFER_ENABLED,
     DOMAIN,
@@ -1053,3 +1053,22 @@ def test_a_file_of_the_previous_schema_is_lifted() -> None:
     (session,) = parse_export(old).sessions[2026]
 
     assert session.estimate_confirmed
+
+
+async def test_import_keeps_the_api_settings_and_makes_consumers_resync(
+    hass: HomeAssistant,
+) -> None:
+    """The API settings belong to the instance; the replaced data raises the generation."""
+    entry, _manager = await _setup(hass, hub=_hub(), vehicles=(_glb(),))
+    hass.config_entries.async_update_entry(entry, data={**entry.data, "api_enabled": True})
+    parsed = parse_export(await transfer.async_build_export(hass, entry))
+    assert "api_enabled" not in parsed.main
+    api_object = api.get_api(hass)
+    async with api_object.lock:
+        before = (await api_object.async_index())["generation"]
+
+    await transfer.async_import(hass, entry, parsed, await transfer.async_plan_import(hass, parsed))
+
+    assert entry.data["api_enabled"] is True
+    async with api.get_api(hass).lock:
+        assert (await api.get_api(hass).async_index())["generation"] == before + 1

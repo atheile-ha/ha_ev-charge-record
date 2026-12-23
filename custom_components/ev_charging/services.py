@@ -12,7 +12,7 @@ from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
-from . import corrections, efficiency, geocoding, journal
+from . import api, corrections, efficiency, geocoding, journal
 from .const import (
     ATTR_CONFIRM,
     ATTR_CONFIRM_OVERLAP,
@@ -121,8 +121,9 @@ async def _async_handle_delete_all_data(hass: HomeAssistant, call: ServiceCall) 
         )
 
     years = await async_list_session_years(hass)
-    for year in years:
-        await SessionYearStore(hass, year).async_save([])
+    async with api.async_replacing_data(hass):
+        for year in years:
+            await SessionYearStore(hass, year).async_save([])
     for entry in hass.config_entries.async_entries(DOMAIN):
         if entry.state is ConfigEntryState.LOADED and entry.runtime_data.manager is not None:
             await entry.runtime_data.manager.async_refresh_followups()

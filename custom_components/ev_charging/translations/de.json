@@ -74,6 +74,22 @@
               "notify_on_error": "Ladefehler sowie Ladevorgänge, die nach 12 Stunden ohne verfügbare Quelle geschlossen wurden",
               "notify_on_followup": "Wenn einem beendeten Ladevorgang noch Werte fehlen"
             }
+          },
+          "api": {
+            "name": "Ladevorgänge-API",
+            "data": {
+              "api_enabled": "API aktivieren",
+              "api_allowed_users": "Zusätzliche Benutzer",
+              "api_include_address": "Adressen ausliefern",
+              "api_vehicles": "Fahrzeuge",
+              "api_tombstone_retention_days": "Löschmarker aufbewahren (Tage)"
+            },
+            "data_description": {
+              "api_allowed_users": "Benutzer ohne Administratorrechte, die die Aktionen aufrufen dürfen.",
+              "api_include_address": "Adressen externer Ladeorte.",
+              "api_vehicles": "Leer bedeutet alle Fahrzeuge.",
+              "api_tombstone_retention_days": "0 bewahrt sie unbegrenzt auf."
+            }
           }
         }
       }
@@ -858,6 +874,42 @@
         "confirm": { "name": "Bestätigen", "description": "Muss auf true gesetzt werden. Das Zusammenführen kann nicht rückgängig gemacht werden." },
         "odometer_km": { "name": "Kilometerstände", "description": "Kilometerstand in km je Ladevorgang-ID, nur für Ladevorgänge ohne Kilometerstand." }
       }
+    },
+    "get_charging_sessions": {
+      "name": "Ladevorgänge abrufen",
+      "description": "Liefert abgeschlossene Ladevorgänge als Änderungsfeed.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Nur bei mehreren Einträgen nötig."
+        },
+        "after_sequence": {
+          "name": "Ab Änderungsnummer",
+          "description": "Nur Änderungen mit höherer Änderungsnummer. 0 liefert alles."
+        },
+        "vehicle_id": {
+          "name": "Fahrzeug-ID",
+          "description": "Nur Ladevorgänge dieses Fahrzeugs."
+        },
+        "include_deleted": {
+          "name": "Löschungen mitliefern",
+          "description": "Löschmarker mitliefern."
+        },
+        "limit": {
+          "name": "Anzahl",
+          "description": "Höchstzahl der Ladevorgänge je Antwort."
+        }
+      }
+    },
+    "get_vehicles": {
+      "name": "Fahrzeuge abrufen",
+      "description": "Liefert die Fahrzeuge, deren Ladevorgänge die API bereitstellt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Nur bei mehreren Einträgen nötig."
+        }
+      }
     }
   },
   "exceptions": {
@@ -885,7 +937,19 @@
     "merge_charge_type_differs": { "message": "Die Ladearten unterscheiden sich." },
     "merge_card_differs": { "message": "Die Karten unterscheiden sich." },
     "merge_address_differs": { "message": "Die Adressen unterscheiden sich." },
-    "merge_year_differs": { "message": "Die Ladevorgänge gehören zu verschiedenen Jahren." }
+    "merge_year_differs": { "message": "Die Ladevorgänge gehören zu verschiedenen Jahren." },
+    "api_disabled": {
+      "message": "Die Ladevorgänge-API ist deaktiviert."
+    },
+    "entry_not_found": {
+      "message": "Der Konfigurationseintrag ist unbekannt oder nicht geladen."
+    },
+    "entry_required": {
+      "message": "Es gibt mehrere Einträge; bitte den Konfigurationseintrag angeben."
+    },
+    "unknown_vehicle": {
+      "message": "Unbekanntes Fahrzeug oder nicht für die API freigegeben."
+    }
   },
   "issues": {
     "notify_target_missing": {

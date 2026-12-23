@@ -3,7 +3,7 @@
 DOMAIN = "ev_charging"
 
 # Version of the hub config entry written by the config flow.
-CONFIG_ENTRY_VERSION = 8
+CONFIG_ENTRY_VERSION = 9
 CONFIG_ENTRY_MINOR_VERSION = 1
 
 # Brand name, used as the config entry title. Brand names are not translated.
@@ -12,6 +12,7 @@ TITLE = "EV Charging"
 STORE_KEY_RUNTIME = "ev_charging.runtime"
 STORE_KEY_EFFICIENCY = "ev_charging.efficiency"
 STORE_KEY_JOURNAL = "ev_charging.journal"
+STORE_KEY_API = "ev_charging.api"
 
 
 def store_key_sessions(year: int) -> str:
@@ -27,6 +28,30 @@ CONF_VEHICLE_SEQUENCE = "vehicle_seq"
 # Switch of the backup tab. Kept in the hub entry data beside the sequence
 # numbers; it is not a hub setting and never part of an export file.
 CONF_DATA_TRANSFER_ENABLED = "data_transfer_enabled"
+
+# Settings of the charging sessions API, kept in the hub entry data. They
+# belong to this instance and are never part of an export file.
+CONF_API_ENABLED = "api_enabled"
+CONF_API_ALLOWED_USERS = "api_allowed_users"
+CONF_API_INCLUDE_ADDRESS = "api_include_address"
+CONF_API_VEHICLES = "api_vehicles"
+CONF_API_RETENTION_DAYS = "api_tombstone_retention_days"
+API_SETTING_DEFAULTS = {
+    CONF_API_ENABLED: False,
+    CONF_API_ALLOWED_USERS: [],
+    CONF_API_INCLUDE_ADDRESS: False,
+    CONF_API_VEHICLES: [],
+    CONF_API_RETENTION_DAYS: 0,
+}
+
+API_VERSION = 1
+SERVICE_GET_CHARGING_SESSIONS = "get_charging_sessions"
+SERVICE_GET_VEHICLES = "get_vehicles"
+API_DEFAULT_LIMIT = 200
+API_MAX_LIMIT = 500
+API_STATE_DELIVERED = "delivered"
+API_STATE_WITHDRAWN = "withdrawn"
+API_STATE_DELETED = "deleted"
 
 SUBENTRY_TYPE_WALLBOX = "wallbox"
 SUBENTRY_TYPE_VEHICLE = "vehicle"
@@ -261,6 +286,8 @@ STORAGE_VERSION_RUNTIME = 1
 STORAGE_MINOR_VERSION_RUNTIME = 1
 STORAGE_VERSION_JOURNAL = 1
 STORAGE_MINOR_VERSION_JOURNAL = 1
+STORAGE_VERSION_API = 1
+STORAGE_MINOR_VERSION_API = 1
 STORAGE_VERSION_EFFICIENCY = 1
 STORAGE_MINOR_VERSION_EFFICIENCY = 1
 

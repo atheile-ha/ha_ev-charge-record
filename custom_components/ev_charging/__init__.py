@@ -13,14 +13,28 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
-from . import efficiency, journal, mappings, problems, resolver, services, store, websocket
+from . import (
+    api,
+    api_actions,
+    efficiency,
+    journal,
+    mappings,
+    problems,
+    resolver,
+    services,
+    store,
+    websocket,
+)
 from .const import (
+    API_SETTING_DEFAULTS,
     CONF_DATA_TRANSFER_ENABLED,
     CONF_VEHICLE_SEQUENCE,
     CONF_WALLBOX_SEQUENCE,
@@ -61,6 +75,15 @@ class EvChargingRuntimeData:
 
 
 type EvChargingConfigEntry = ConfigEntry[EvChargingRuntimeData]
+
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the actions of the sessions API, which answer for unloaded entries too."""
+    api_actions.async_setup_actions(hass)
+    return True
 
 
 def _wallbox_roles(wallbox: Wallbox) -> list[tuple[str, EntityRole | None, bool]]:
@@ -288,6 +311,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EvChargingConfigEntry) -
                 mapping_id=vehicle.mapping_id,
             )
 
+    await api.async_remember_guests(hass, entry)
     websocket.async_setup_websocket(hass)
     bundle_url = await _async_register_frontend(hass)
     await efficiency.async_setup(hass)
@@ -453,6 +477,17 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.info(
             "Migrated ev_charging config entry %s from version %s to 8.1, adding the backup "
             "tab switch, switched off",
+            entry.entry_id,
+            from_version,
+        )
+
+    if entry.version == 8:
+        from_version = f"{entry.version}.{entry.minor_version}"
+        data = {**API_SETTING_DEFAULTS, **entry.data}
+        hass.config_entries.async_update_entry(entry, data=data, version=9, minor_version=1)
+        _LOGGER.info(
+            "Migrated ev_charging config entry %s from version %s to 9.1, adding the "
+            "sessions API, switched off",
             entry.entry_id,
             from_version,
         )

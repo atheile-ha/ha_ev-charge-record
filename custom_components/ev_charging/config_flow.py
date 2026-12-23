@@ -33,8 +33,14 @@ from homeassistant.helpers.translation import async_get_translations
 
 from . import mappings, resolver
 from .const import (
+    API_SETTING_DEFAULTS,
     CARD_TYPE_EMAID,
     CARD_TYPE_RFID,
+    CONF_API_ALLOWED_USERS,
+    CONF_API_ENABLED,
+    CONF_API_INCLUDE_ADDRESS,
+    CONF_API_RETENTION_DAYS,
+    CONF_API_VEHICLES,
     CONF_DATA_TRANSFER_ENABLED,
     CONF_VEHICLE_SEQUENCE,
     CONF_WALLBOX_SEQUENCE,
@@ -263,6 +269,7 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_WALLBOX_SEQUENCE: 0,
             CONF_VEHICLE_SEQUENCE: 0,
             CONF_DATA_TRANSFER_ENABLED: False,
+            **API_SETTING_DEFAULTS,
             **HubSettings().to_dict(),
         }
         return self.async_create_entry(title=TITLE, data=data)
@@ -318,6 +325,7 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
                         **entry.data,
                         **settings.to_dict(),
                         CONF_DATA_TRANSFER_ENABLED: bool(user_input[CONF_DATA_TRANSFER_ENABLED]),
+                        **_api_settings(user_input.get("api")),
                     },
                 )
 
@@ -328,6 +336,7 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
                 defaults=defaults,
                 target_options=target_options,
                 data_transfer_enabled=entry.data.get(CONF_DATA_TRANSFER_ENABLED, False),
+                api_section=await self._async_api_section(entry),
             ),
             errors=errors,
         )
@@ -358,6 +367,7 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
         defaults: HubSettings,
         target_options: list[SelectOptionDict],
         data_transfer_enabled: bool,
+        api_section: section,
     ) -> vol.Schema:
         d = defaults
         target_selector = SelectSelector(
@@ -418,7 +428,57 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required("notifications"): section(
                     vol.Schema(notifications), SectionConfig(collapsed=True)
                 ),
+                vol.Optional("api"): api_section,
             }
+        )
+
+    async def _async_api_section(self, entry: ConfigEntry) -> section:
+        """Return the section with the settings of the sessions API."""
+        current = {key: entry.data.get(key, value) for key, value in API_SETTING_DEFAULTS.items()}
+        users = {
+            user.id: user.name or user.id
+            for user in await self.hass.auth.async_get_users()
+            if user.is_active and not user.system_generated
+        }
+        vehicles = {
+            vehicle.id: vehicle.name
+            for subentry in entry.subentries.values()
+            if subentry.subentry_type == SUBENTRY_TYPE_VEHICLE
+            and not (vehicle := Vehicle.from_dict(subentry.data)).is_guest
+        }
+        # A removed vehicle stays selectable, so saving does not withdraw its history.
+        for vehicle_id in current[CONF_API_VEHICLES]:
+            vehicles.setdefault(vehicle_id, vehicle_id)
+
+        def _multi(options: dict[str, str]) -> SelectSelector:
+            return SelectSelector(
+                SelectSelectorConfig(
+                    options=[SelectOptionDict(value=k, label=v) for k, v in options.items()],
+                    multiple=True,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            )
+
+        return section(
+            vol.Schema(
+                {
+                    vol.Required(CONF_API_ENABLED, default=current[CONF_API_ENABLED]): bool,
+                    vol.Required(
+                        CONF_API_ALLOWED_USERS,
+                        default=[u for u in current[CONF_API_ALLOWED_USERS] if u in users],
+                    ): _multi(users),
+                    vol.Required(
+                        CONF_API_INCLUDE_ADDRESS, default=current[CONF_API_INCLUDE_ADDRESS]
+                    ): bool,
+                    vol.Required(CONF_API_VEHICLES, default=current[CONF_API_VEHICLES]): _multi(
+                        vehicles
+                    ),
+                    vol.Required(
+                        CONF_API_RETENTION_DAYS, default=current[CONF_API_RETENTION_DAYS]
+                    ): vol.All(vol.Coerce(int), vol.Range(min=0)),
+                }
+            ),
+            SectionConfig(collapsed=True),
         )
 
     @classmethod
@@ -430,6 +490,13 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
             SUBENTRY_TYPE_WALLBOX: WallboxSubentryFlow,
             SUBENTRY_TYPE_VEHICLE: VehicleSubentryFlow,
         }
+
+
+def _api_settings(user_input: dict[str, Any] | None) -> dict[str, Any]:
+    """Return the settings of the API section, nothing if it was not submitted."""
+    if user_input is None:
+        return {}
+    return {key: user_input[key] for key in API_SETTING_DEFAULTS}
 
 
 def _allocate_id(entry: ConfigEntry, hass: Any, *, sequence_key: str, prefix: str) -> str:

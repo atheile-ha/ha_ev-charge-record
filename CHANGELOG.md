@@ -2,6 +2,18 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Charging sessions API, switched off by default: actions `ev_charging.get_charging_sessions` and `ev_charging.get_vehicles` with a change feed of completed sessions
+- Settings of the API in the global settings: enabled, additional users, addresses, vehicles, retention of deletion markers
+- Diagnostics report the state of the API
+
+### Changed
+
+- `delete_all_data` and an import make API consumers resynchronize
+
 ## [0.6.11] - 2026-12-23
 
 ### Added

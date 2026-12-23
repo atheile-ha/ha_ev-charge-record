@@ -10,7 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import efficiency, journal
+from . import api, efficiency, journal
 from .store import RuntimeStore
 
 # Personal fields. In the subentry of a vehicle a card holds its id and its
@@ -47,6 +47,7 @@ async def async_get_config_entry_diagnostics(
     runtime = await RuntimeStore(hass).async_load()
     entries = sorted(journal.entries(hass), key=_entry_moment)
     return {
+        "api": await api.async_diagnostics(hass, entry),
         **async_redact_data(
             {
                 "hub": dict(entry.data),

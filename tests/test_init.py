@@ -23,6 +23,11 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 CURRENT_DATA = {
+    "api_enabled": False,
+    "api_allowed_users": [],
+    "api_include_address": False,
+    "api_vehicles": [],
+    "api_tombstone_retention_days": 0,
     "wallbox_seq": 0,
     "vehicle_seq": 0,
     "update_interval_s": 30,
@@ -95,7 +100,7 @@ async def test_migrate_entry_adds_hub_settings(hass: HomeAssistant) -> None:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 8
+    assert entry.version == 9
     assert entry.minor_version == 1
     assert entry.data == CURRENT_DATA
 
@@ -118,7 +123,7 @@ async def test_migrate_entry_v2_adds_grid_and_price_roles(hass: HomeAssistant) -
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 8
+    assert entry.version == 9
     assert entry.data == CURRENT_DATA
 
 
@@ -340,7 +345,7 @@ async def test_migrate_entry_discards_stored_state_mappings(hass: HomeAssistant)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 8
+    assert entry.version == 9
     wallbox_data = next(
         sub.data for sub in entry.subentries.values() if sub.subentry_type == SUBENTRY_TYPE_WALLBOX
     )
@@ -396,7 +401,7 @@ async def test_migrate_entry_v4_adds_the_direct_read_settings_once(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 8
+    assert entry.version == 9
     wallbox_data = next(
         sub.data for sub in entry.subentries.values() if sub.subentry_type == SUBENTRY_TYPE_WALLBOX
     )
@@ -510,7 +515,7 @@ async def test_an_entry_of_version_7_gains_the_backup_switch_switched_off(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 8
+    assert entry.version == 9
     assert entry.data["data_transfer_enabled"] is False
     assert entry.data["update_interval_s"] == 45
 

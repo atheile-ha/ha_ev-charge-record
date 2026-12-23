@@ -74,6 +74,22 @@
               "notify_on_error": "Charging errors, and charging sessions closed after their source was unavailable for 12 hours",
               "notify_on_followup": "When a finished charging session still lacks values"
             }
+          },
+          "api": {
+            "name": "Charging sessions API",
+            "data": {
+              "api_enabled": "Enable API",
+              "api_allowed_users": "Additional users",
+              "api_include_address": "Include addresses",
+              "api_vehicles": "Vehicles",
+              "api_tombstone_retention_days": "Keep deletion markers (days)"
+            },
+            "data_description": {
+              "api_allowed_users": "Users without administrator rights who may call the actions.",
+              "api_include_address": "Addresses of external charging locations.",
+              "api_vehicles": "Empty means all vehicles.",
+              "api_tombstone_retention_days": "0 keeps them without limit."
+            }
           }
         }
       }
@@ -855,6 +871,42 @@
         "confirm": { "name": "Confirm", "description": "Must be set to true. Merging cannot be undone." },
         "odometer_km": { "name": "Odometer readings", "description": "Odometer reading in km per session id, only for sessions without one." }
       }
+    },
+    "get_charging_sessions": {
+      "name": "Get charging sessions",
+      "description": "Returns completed charging sessions as a change feed.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Only needed if there are several entries."
+        },
+        "after_sequence": {
+          "name": "After sequence",
+          "description": "Only changes with a higher sequence number. 0 returns everything."
+        },
+        "vehicle_id": {
+          "name": "Vehicle ID",
+          "description": "Only sessions of this vehicle."
+        },
+        "include_deleted": {
+          "name": "Include deletions",
+          "description": "Return deletion markers."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Maximum number of sessions per response."
+        }
+      }
+    },
+    "get_vehicles": {
+      "name": "Get vehicles",
+      "description": "Returns the vehicles whose sessions the API provides.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry",
+          "description": "Only needed if there are several entries."
+        }
+      }
     }
   },
   "exceptions": {
@@ -882,7 +934,19 @@
     "merge_charge_type_differs": { "message": "The charge types differ." },
     "merge_card_differs": { "message": "The cards differ." },
     "merge_address_differs": { "message": "The addresses differ." },
-    "merge_year_differs": { "message": "The sessions belong to different years." }
+    "merge_year_differs": { "message": "The sessions belong to different years." },
+    "api_disabled": {
+      "message": "The charging sessions API is disabled."
+    },
+    "entry_not_found": {
+      "message": "The config entry is unknown or not loaded."
+    },
+    "entry_required": {
+      "message": "Several entries exist; specify the config entry."
+    },
+    "unknown_vehicle": {
+      "message": "Unknown vehicle, or not released for the API."
+    }
   },
   "issues": {
     "notify_target_missing": {

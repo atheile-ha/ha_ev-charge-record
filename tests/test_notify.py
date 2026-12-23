@@ -890,7 +890,7 @@ async def test_an_entry_of_version_5_gains_the_notification_settings(hass: HomeA
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 8
+    assert entry.version == 9
     assert entry.data["persistent_enabled"] is True
     assert entry.data["notify_on_followup"] is False
     assert entry.data["notify_target_1"] is None

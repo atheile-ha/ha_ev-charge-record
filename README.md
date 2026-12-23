@@ -92,12 +92,22 @@ Further sensors are created but disabled by default.
 
 **Services** (administrators only): `update_session`, `delete_session`, `create_session`, `close_followup`, `resolve_flag`, `correct_vehicle`, `merge_sessions`, `retry_address`, `delete_all_data`.
 
+**Charging sessions API** (switched off by default): other applications, automations and scripts can read completed charging sessions. Switch it on under "Charging sessions API" in the global settings. There you also name users without administrator rights who may call it, release addresses of external charging locations, limit it to single vehicles and set how long deletion markers are kept.
+
+| Action | Returns |
+|---|---|
+| `ev_charging.get_charging_sessions` | sessions changed after `after_sequence`, one page per call (`limit` up to 500) |
+| `ev_charging.get_vehicles` | the released vehicles with their IDs |
+
+Both actions return response data and are open to administrators, the named users and calls without a user. Only sessions that are complete and free of conflicts are delivered. Do not expose scripts that use these actions to voice assistants or AI agents.
+
 ## Data and privacy
 
 - All charging data is stored locally in Home Assistant and is part of the backup.
 - The export file of the backup tab contains vehicle identification numbers, card identifiers and addresses in plain text. It is created only on request of an administrator and is not stored anywhere.
 - When the integration is removed, the charging data is kept. To delete it completely, call `ev_charging.delete_all_data` first.
 - Vehicle identification number, card identifiers, addresses and coordinates appear in no entity.
+- The charging sessions API never delivers coordinates, card identifiers or vehicle identification numbers, and addresses only if released in its settings.
 - The integration keeps a log of its events and decisions for the last 90 days. It is included in the diagnostics download of the integration (Settings → Devices & services → EV Charging → Download diagnostics). Vehicle identification number, card labels, addresses, coordinates and the geocoding contact are removed from it, and card identifiers are shortened to their last four characters.
 - For the address of charging sessions on the road, coordinates are sent to a geocoding service. This can be switched off.
 
